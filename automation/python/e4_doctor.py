@@ -247,7 +247,9 @@ class Doctor:
 
 
 def is_wsl_bash(path: str | None) -> bool:
-    return bool(path) and Path(path).as_posix().lower().endswith("windows/system32/bash.exe")
+    # Normalize backslashes by hand: Path() only splits on them on Windows, and this must
+    # recognize a Windows path when the doctor (or its tests) run on Linux/macOS too.
+    return bool(path) and path.replace("\\", "/").lower().endswith("windows/system32/bash.exe")
 
 
 def normalized(path: Path) -> bytes:

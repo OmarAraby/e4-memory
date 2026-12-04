@@ -43,3 +43,6 @@ __pycache__/
 # --- Distribution archives ---
 *.zip
 *.tar.gz
+
+# --- Claude Code per-machine settings (local paths/permissions; never shared) ---
+.claude/settings.local.json

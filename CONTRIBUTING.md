@@ -55,7 +55,18 @@ The `.gitignore` enforces most of this, but **check your diff before every commi
 - Every PR explains **what** and **why**; link any related issue.
 - Fill in the PR template checklist (including the "no personal data / no secrets" box).
 
-## No build step
+## No build step, stdlib tests
 
-This is a docs + templates + scripts project — there's no compile/build and no test suite. Validate
-changes by running the relevant script or hook manually and confirming the output.
+This is a docs + templates + scripts project, so there's no compile/build step. The tests are
+stdlib-only scripts next to the code in `automation/python/`:
+
+```bash
+python automation/python/smoke_test.py       # end-to-end, in a temp dir; touches nothing real
+python automation/python/test_e4_doctor.py
+python automation/python/test_e4_pr.py
+python automation/python/test_adr_nudge.py
+```
+
+CI runs all four on Linux and Windows for every push and PR (`.github/workflows/tests.yml`).
+Run them before opening a PR, and add a test next to the code when you change a Python tool or
+hook. For hooks and commands, also run the relevant script manually and confirm the output.
