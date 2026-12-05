@@ -7,7 +7,7 @@
 # summary (that's what /e4:end-session is for, while Claude is still active).
 #
 # What it guarantees:
-#   1. A breadcrumb FILE is written to .ai-memory/sessions/ IF no real session was logged
+#   1. A breadcrumb FILE is written to .e4-memory/sessions/ IF no real session was logged
 #      today, so a session is never completely unrecorded — even if the user closed the
 #      terminal without running /e4:end-session. (One file per session → never a merge conflict.)
 #   2. Completed tasks are archived and the daily summary is refreshed (best-effort).
@@ -17,7 +17,9 @@
 # Input: JSON on stdin (session_id, reason, cwd, transcript_path, ...).
 
 INPUT="$(cat)"                       # consume stdin
-MEM=".ai-memory"
+MEM=".e4-memory"
+# Legacy fallback: repos set up before the rename keep .ai-memory/ until migrated.
+[ ! -d "$MEM" ] && [ -d ".ai-memory" ] && MEM=".ai-memory"
 TODAY="$(date +%F)"
 NOW="$(date '+%Y-%m-%d %H:%M')"
 

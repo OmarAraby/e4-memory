@@ -22,7 +22,7 @@ class InitProjectMemoryTest(unittest.TestCase):
 
     def test_init_defaultFlags_noAgentFilesCreated(self):
         self.init()
-        self.assertTrue((self.proj / ".ai-memory" / "onboarding.md").is_file())
+        self.assertTrue((self.proj / ".e4-memory" / "onboarding.md").is_file())
         self.assertFalse((self.proj / "AGENTS.md").exists())
         self.assertFalse((self.proj / ".agents").exists())
 
@@ -57,7 +57,7 @@ class InitProjectMemoryTest(unittest.TestCase):
 
     def test_validate_badSessionNameAndStatus_fails(self):
         self.init()
-        mem = self.proj / ".ai-memory"
+        mem = self.proj / ".e4-memory"
         (mem / "sessions" / "notes.md").write_text("x", encoding="utf-8")
         (mem / "tasks" / "TASK-20260101-000000-x.md").write_text(
             "---\nstatus: doing   # todo | done\n---\n", encoding="utf-8")
@@ -68,14 +68,14 @@ class InitProjectMemoryTest(unittest.TestCase):
 
     def test_validate_statusWithTrailingComment_accepted(self):
         self.init()
-        (self.proj / ".ai-memory" / "tasks" / "TASK-20260101-000000-x.md").write_text(
+        (self.proj / ".e4-memory" / "tasks" / "TASK-20260101-000000-x.md").write_text(
             "---\nstatus: in-review   # todo | in-progress | done\n---\n", encoding="utf-8")
         r = run_script("validate_memory.py", "--project", str(self.proj))
         self.assertEqual(r.returncode, 0, r.stdout)
 
     def test_validate_bomPrefixedFiles_accepted(self):
         self.init()
-        mem = self.proj / ".ai-memory"
+        mem = self.proj / ".e4-memory"
         (mem / "tasks" / "TASK-20260101-000000-bom.md").write_bytes(
             b"\xef\xbb\xbf---\r\nstatus: in-progress\r\n---\r\n")
         onboarding = mem / "onboarding.md"
@@ -85,13 +85,13 @@ class InitProjectMemoryTest(unittest.TestCase):
 
     def test_validate_dotfileInSessions_ignored(self):
         self.init()
-        (self.proj / ".ai-memory" / "sessions" / ".gitkeep").write_text("", encoding="utf-8")
+        (self.proj / ".e4-memory" / "sessions" / ".gitkeep").write_text("", encoding="utf-8")
         r = run_script("validate_memory.py", "--project", str(self.proj), "--strict")
         self.assertEqual(r.returncode, 0, r.stdout)
 
     def test_validate_completedAlias_warnsNotErrors(self):
         self.init()
-        (self.proj / ".ai-memory" / "tasks" / "TASK-20260101-000000-x.md").write_text(
+        (self.proj / ".e4-memory" / "tasks" / "TASK-20260101-000000-x.md").write_text(
             "---\nstatus: completed\n---\n", encoding="utf-8")
         r = run_script("validate_memory.py", "--project", str(self.proj))
         self.assertEqual(r.returncode, 0, r.stdout)

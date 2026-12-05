@@ -12,7 +12,9 @@
 
 cat >/dev/null  # consume stdin
 
-MEM=".ai-memory"
+MEM=".e4-memory"
+# Legacy fallback: repos set up before the rename keep .ai-memory/ until migrated.
+[ ! -d "$MEM" ] && [ -d ".ai-memory" ] && MEM=".ai-memory"
 
 # e4_has_tldr FILE — true iff FILE carries a real TL;DR. e4_session.py drafts contain the marker
 # "e4:fill TL;DR" until /e4:end-session fills them, so an unfilled draft still counts as incomplete.
@@ -36,7 +38,7 @@ e4_section() {
 
 # If there's no memory here, gently suggest initializing and exit.
 if [ ! -d "$MEM" ]; then
-  echo "ℹ️ No .ai-memory/ found in this project. Run /e4:init to set up persistent memory."
+  echo "ℹ️ No .e4-memory/ found in this project. Run /e4:init to set up persistent memory."
   exit 0
 fi
 
@@ -46,7 +48,10 @@ PYDIR="${AI_MEMORY_PYDIR:-${AI_VAULT:-$HOME/AI-Vault}/automation/python}"
 [ -f "$PYDIR/generate_status.py" ] && python3 "$PYDIR/generate_status.py" --project "$PWD" >/dev/null 2>&1
 
 echo "## 🧠 Project memory — e4 (forged by Omar Araby & contributors)"
-echo "This is the resume. Open .ai-memory/ files only when the current task needs them; check decisions.md before architectural changes."
+if [ "$MEM" = ".ai-memory" ]; then
+  echo "⚠️ This repo still uses the legacy .ai-memory/ folder (e4 now uses .e4-memory/). Suggest the user run: python \"$PYDIR/migrate_memory_dir.py\" --project . (or Ai-Memory.ps1 migrate .)"
+fi
+echo "This is the resume. Open $MEM/ files only when the current task needs them; check decisions.md before architectural changes."
 echo
 
 # --- Status (≤4 lines): Phase + Health from progress.md (bold or plain labels), task counts from the view ---

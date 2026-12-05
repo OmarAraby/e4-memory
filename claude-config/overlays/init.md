@@ -1,6 +1,6 @@
 ---
 # e4 — forged by Omar Araby & contributors
-description: "[e4] Scaffold .ai-memory/ and CLAUDE.md for this project"
+description: "[e4] Scaffold .e4-memory/ and CLAUDE.md for this project"
 argument-hint: [project name (optional)]
 allowed-tools: Bash(python3:*), Bash(python:*), Bash(ls:*), Bash(test:*), Bash(cat:*), Bash(mkdir:*), Bash(cp:*), Read, Write, Edit
 model: haiku
@@ -16,7 +16,7 @@ model: haiku
 The hooks give this repo mechanical guarantees that don't depend on the model: **SessionStart**
 auto-loads memory into context, **SessionEnd** leaves a breadcrumb + refreshes maintenance, **Stop**
 nudges to run `/e4:end-session`. Install them **into this project only** — never globally
-(a global hook would fire in every repo you open, including ones with no `.ai-memory/`).
+(a global hook would fire in every repo you open, including ones with no `.e4-memory/`).
 
 Find the hook source (first match wins):
 - `<e4 vault>/claude-config/.claude/`
@@ -50,10 +50,10 @@ contract is not in your context, read `AGENTS.md` at the repository root before 
 
 If `CLAUDE.md` already exists, do NOT clobber it. Decide by the **import line**, not by the heading:
 - If it already contains a line that is exactly `@AGENTS.md` → leave it alone.
-- Else if it has a `## Persistent Memory (.ai-memory)` section (written by an older `/e4:init`) →
+- Else if it has a `## Persistent Memory (.e4-memory)` section (written by an older `/e4:init`) →
   add the line `@AGENTS.md` at the end of that section; change nothing else.
-- Else → append a short `## Persistent Memory (.ai-memory)` section containing the line `@AGENTS.md`
-  (plus one sentence pointing at `.ai-memory/` and the read order).
+- Else → append a short `## Persistent Memory (.e4-memory)` section containing the line `@AGENTS.md`
+  (plus one sentence pointing at `.e4-memory/` and the read order).
 
 If the project's `AGENTS.md` existed before this run (user-owned), tell the user the import makes Claude
 Code follow its rules too.

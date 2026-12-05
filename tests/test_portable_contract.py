@@ -91,7 +91,7 @@ class PortableContractTest(unittest.TestCase):
 
     def test_agentsMd_readOrderMatchesSkill(self):
         def order(text):
-            return re.findall(r"\.ai-memory/(onboarding|context|architecture|active-tasks|progress)\.md", text)[:5]
+            return re.findall(r"\.e4-memory/(onboarding|context|architecture|active-tasks|progress)\.md", text)[:5]
         agents = (TEMPLATE / "AGENTS.md").read_text(encoding="utf-8").split("## 1.", 1)[1]
         resume = (SKILLS / "e4-resume" / "SKILL.md").read_text(encoding="utf-8")
         self.assertEqual(order(agents), order(resume))

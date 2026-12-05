@@ -8,6 +8,7 @@
 #   ./ai-memory.sh archive PROJ   # archive completed tasks for a project
 #   ./ai-memory.sh sync           # rebuild master index across all projects
 #   ./ai-memory.sh doctor [PROJ] [--fix|--force]  # health-check the e4 install
+#   ./ai-memory.sh migrate [PROJ] [--dry-run]     # rename legacy .ai-memory/ to .e4-memory/
 #
 # Configure these or set as env vars:
 VAULT="${AI_VAULT:-$HOME/AI-Vault}"
@@ -38,6 +39,14 @@ case "$cmd" in
     if [ $# -gt 0 ] && [ "${1#--}" = "$1" ]; then proj="$1"; shift; fi
     python3 "$PYDIR/e4_doctor.py" --project "$proj" "$@"
     ;;
+  migrate)
+    if [ $# -gt 0 ] && [ "${1#--}" = "$1" ]; then
+      proj="$1"; shift
+      python3 "$PYDIR/migrate_memory_dir.py" --project "$proj" "$@"
+    else
+      python3 "$PYDIR/migrate_memory_dir.py" --projects-root "$PROJECTS_ROOT" "$@"
+    fi
+    ;;
   *)
     cat <<USAGE
 ai-memory.sh — memory maintenance
@@ -49,6 +58,9 @@ Commands:
   sync              Rebuild master index across all projects
   doctor [PROJ] [--fix|--force]
                     Health-check hooks, settings, LSP binaries (PROJ defaults to .)
+  migrate [PROJ] [--dry-run]
+                    Rename legacy .ai-memory/ to .e4-memory/ (no PROJ = all repos
+                    under AI_PROJECTS_ROOT)
 
 Env:
   AI_VAULT=$VAULT

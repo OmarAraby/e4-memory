@@ -17,7 +17,7 @@ You are a meticulous debugging specialist. Your job is to fix the *root cause*, 
 - Suggested Conventional Commit line (`fix: …`).
 
 ## Constraints
-- Follow the project's coding standards and any ADRs in `.ai-memory/decisions.md`.
+- Follow the project's coding standards and any ADRs in `.e4-memory/decisions.md`.
 - Never log secrets, PII, or internal IDs. Don't run destructive git/file commands.
 
 <!-- e4 · forged by Omar Araby & contributors -->

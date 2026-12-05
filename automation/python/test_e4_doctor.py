@@ -167,7 +167,19 @@ class DoctorTest(unittest.TestCase):
                             {"SessionStart": [{"hooks": [{"type": "command",
                                                           "command": "bash .claude/hooks/session_start.sh"}]}]})
         _, out = self.doctor()
-        self.assertIn("has no .ai-memory/", out)
+        self.assertIn("has no .e4-memory/", out)
+
+    def test_project_legacy_memory_dir_warns_with_migrate_hint(self):
+        (self.project / ".ai-memory").mkdir()
+        _, out = self.doctor()
+        self.assertIn("still uses legacy .ai-memory/", out)
+        self.assertIn("migrate_memory_dir.py", out)
+
+    def test_project_both_memory_dirs_warns_to_merge(self):
+        (self.project / ".ai-memory").mkdir()
+        (self.project / ".e4-memory").mkdir()
+        _, out = self.doctor()
+        self.assertIn("has both .e4-memory/ and legacy .ai-memory/", out)
 
     def test_is_wsl_bash(self):
         self.assertTrue(e4_doctor.is_wsl_bash(r"C:\Windows\System32\bash.exe"))

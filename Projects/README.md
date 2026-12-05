@@ -4,8 +4,8 @@ tags: [projects, index]
 
 # Projects Index
 
-One index note per project. Each links to that project's local `.ai-memory/` directory.
-The **source of truth** lives inside each repo at `.ai-memory/`; these notes are the Obsidian-facing entry point.
+One index note per project. Each links to that project's local `.e4-memory/` directory.
+The **source of truth** lives inside each repo at `.e4-memory/`; these notes are the Obsidian-facing entry point.
 
 ## All Projects Dashboard
 ```dataview

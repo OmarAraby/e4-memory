@@ -17,15 +17,15 @@ See `docs/architecture/agent-agnostic-architecture.md`. The per-project contract
 Memory lives in two places that mirror each other; understanding the split is essential before touching anything:
 
 1. **Global vault** (`~/AI-Vault`, i.e. this repo) — cross-project, opened in Obsidian. Contains `User/` (developer identity + `coding-standards.md`, treated as authoritative global rules), `Knowledge/` (reusable project-independent notes), `Templates/`, `DailyLogs/` (rolling journal), `Projects/` (one dashboard note per project, linked into the actual repos), and `Archive/`.
-2. **Per-project memory** (`.ai-memory/` committed inside each code repo) — the source of truth for that project. Key files in read-order: `onboarding.md` → `context.md` → `architecture.md` → `active-tasks.md` → `progress.md` → newest file in `sessions/` → `decisions.md` (ADR log, consulted before architectural changes). Detailed per-task files live in `.ai-memory/tasks/TASK-<YYYYMMDD-HHMMSS>-<slug>.md` — IDs are timestamp-based, never sequential, so parallel branches can't collide. Pre-Tier-2 repos have a single `session-log.md` instead of `sessions/`; it is still read as a fallback.
+2. **Per-project memory** (`.e4-memory/` committed inside each code repo) — the source of truth for that project. Key files in read-order: `onboarding.md` → `context.md` → `architecture.md` → `active-tasks.md` → `progress.md` → newest file in `sessions/` → `decisions.md` (ADR log, consulted before architectural changes). Detailed per-task files live in `.e4-memory/tasks/TASK-<YYYYMMDD-HHMMSS>-<slug>.md` — IDs are timestamp-based, never sequential, so parallel branches can't collide. Pre-Tier-2 repos have a single `session-log.md` instead of `sessions/`; it is still read as a fallback.
 
-The vault `Projects/` notes are **indexes/dashboards** that link into each repo's `.ai-memory/`; the in-repo `.ai-memory/` is the **authority**. Dashboards are generated, not hand-maintained.
+The vault `Projects/` notes are **indexes/dashboards** that link into each repo's `.e4-memory/`; the in-repo `.e4-memory/` is the **authority**. Dashboards are generated, not hand-maintained.
 
 ## Commands vs hooks (the automation split)
 
 The system deliberately divides work between two mechanisms — see `docs/COMMANDS-AND-HOOKS.md`:
 
-- **Slash commands** (`claude-config/.claude/commands/e4/*.md`, namespaced `e4:`) produce *content* that needs model intelligence: `/e4:init [name]`, `/e4:end-session [note]` (the workhorse — pulls live `git status`/`diff`/`log`, then writes a **new** structured file to `.ai-memory/sessions/` and updates `progress.md`/`tasks/`/`decisions.md`), `/e4:resume`, `/e4:new-task <title>`, `/e4:pr [create]` (PR description from `e4_pr.py facts` + memory; drafts unless `create`).
+- **Slash commands** (`claude-config/.claude/commands/e4/*.md`, namespaced `e4:`) produce *content* that needs model intelligence: `/e4:init [name]`, `/e4:end-session [note]` (the workhorse — pulls live `git status`/`diff`/`log`, then writes a **new** structured file to `.e4-memory/sessions/` and updates `progress.md`/`tasks/`/`decisions.md`), `/e4:resume`, `/e4:new-task <title>`, `/e4:pr [create]` (PR description from `e4_pr.py facts` + memory; drafts unless `create`).
 - **Hooks** (`claude-config/.claude/settings.json` → `.claude/hooks/*.sh`) provide *mechanical guarantees* that must not depend on the model: `SessionStart` auto-injects memory into context (its stdout is the load mechanism); `SessionEnd` leaves a breadcrumb file in `sessions/` if `/e4:end-session` was skipped, then backgrounds archiving + daily roll-up; `Stop` optionally nudges to run `/e4:end-session`. A `PreToolUse` guard (`guard-destructive-git.py`) blocks destructive git commands and secret commits.
 
 A `SessionEnd` hook **cannot** make the model write a summary (the session is ending) — that is exactly why the intelligent summary is a command and the load/backstop is a hook. Hooks must finish within their `timeout` or you get `Hook cancelled`; push slow work into a backgrounded subshell that returns immediately.
@@ -39,7 +39,7 @@ A `SessionEnd` hook **cannot** make the model write a summary (the session is en
 Python (cross-platform core, run from `automation/python/`):
 
 ```bash
-# Scaffold .ai-memory/ in a project (+ optional AGENTS.md, shared skills, CLAUDE.md importing AGENTS.md)
+# Scaffold .e4-memory/ in a project (+ optional AGENTS.md, shared skills, CLAUDE.md importing AGENTS.md)
 python3 init_project_memory.py <project-root> --name "MyApp" [--with-agents-md] [--with-skills] [--with-claude-md] [--force]
 
 # Validate a project's memory + agent wiring (read-only)
@@ -51,7 +51,7 @@ python3 sync_agent_adapters.py [--check]
 # Roll today's session files into the global daily note
 python3 generate_daily_summary.py --vault ~/AI-Vault --projects-root ~/code [--date YYYY-MM-DD]
 
-# Regenerate .ai-memory/active-tasks.md from tasks/*.md (also run by the SessionStart hook)
+# Regenerate .e4-memory/active-tasks.md from tasks/*.md (also run by the SessionStart hook)
 python3 generate_status.py --project <project-root>
 
 # Move completed tasks to Archive/tasks/
@@ -60,6 +60,9 @@ python3 archive_completed_tasks.py --project <project-root> --vault ~/AI-Vault [
 # Generate a project dashboard and/or rebuild the global Projects index
 python3 create_dashboard.py --vault ~/AI-Vault --project <project-root>
 python3 create_dashboard.py --vault ~/AI-Vault --rebuild-index --projects-root ~/code
+
+# Rename a repo's legacy .ai-memory/ to .e4-memory/ (git mv + entry-point refs; tools read .ai-memory/ as a fallback until then)
+python3 migrate_memory_dir.py --project <project-root> [--dry-run]   # or --projects-root ~/code
 
 # Health-check the install: hook wiring/drift, settings JSON, CRLF hooks, LSP binaries (read-only)
 python3 e4_doctor.py [--project <project-root>] [--fix | --force]
@@ -74,15 +77,16 @@ Wrappers delegate to the Python tools. **Windows (this environment) — use Powe
 .\automation\powershell\Ai-Memory.ps1 archive <project-root>
 .\automation\powershell\Ai-Memory.ps1 sync
 .\automation\powershell\Ai-Memory.ps1 doctor [<project-root>] [--fix]
+.\automation\powershell\Ai-Memory.ps1 migrate [<project-root>] [--dry-run]
 ```
 
 The wrappers read `AI_VAULT`, `AI_MEMORY_PYDIR`, and `AI_PROJECTS_ROOT` from the environment; set these or edit the script defaults before running.
 
 ## Conventions when editing memory content
 
-- All notes use YAML front-matter with tags and `{{date}}` placeholders (Templater-compatible). Templates in `Templates/` are the global source; `project-template/.ai-memory/` mirrors them as live per-project starting files — keep the two in sync when changing a template.
+- All notes use YAML front-matter with tags and `{{date}}` placeholders (Templater-compatible). Templates in `Templates/` are the global source; `project-template/.e4-memory/` mirrors them as live per-project starting files — keep the two in sync when changing a template.
 - Use Obsidian-style `[[note]]` links inside memory files so the knowledge graph stays connected.
-- Session history is **one file per session** in `.ai-memory/sessions/`, named `YYYY-MM-DD-HHMMSS-<branch>.md` so the lexically-last file is the newest. Files are immutable — never edit one, write a new one. A strong 2–3 line TL;DR in each is what makes the next session resume instantly; a file without one is treated as an incomplete auto-breadcrumb.
+- Session history is **one file per session** in `.e4-memory/sessions/`, named `YYYY-MM-DD-HHMMSS-<branch>.md` so the lexically-last file is the newest. Files are immutable — never edit one, write a new one. A strong 2–3 line TL;DR in each is what makes the next session resume instantly; a file without one is treated as an incomplete auto-breadcrumb.
 - `active-tasks.md` and the `Projects/` dashboards are **generated** — edit the source (`tasks/*.md`, the repos) and regenerate, never the view.
-- `.ai-memory/` is committed to git and must never contain secrets.
+- `.e4-memory/` is committed to git and must never contain secrets.
 - Python scripts are intended to stay dependency-free (stdlib only), idempotent, and safe to re-run.

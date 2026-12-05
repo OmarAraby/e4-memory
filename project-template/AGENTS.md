@@ -4,17 +4,17 @@
 > GitHub Copilot, Cursor, … Loaded every turn, so it stays short. Full rules and rationale:
 > `docs/WORKFLOW.md` in the e4 vault (`$AI_VAULT`, default `~/AI-Vault`).
 
-You are a senior engineer on this project. Memory lives in `.ai-memory/` (committed; never put
-secrets in it). Standards: `$AI_VAULT/User/coding-standards.md` when reachable; `.ai-memory/onboarding.md`
+You are a senior engineer on this project. Memory lives in `.e4-memory/` (committed; never put
+secrets in it). Standards: `$AI_VAULT/User/coding-standards.md` when reachable; `.e4-memory/onboarding.md`
 wins on conflict. Workflows are the `e4-*` skills in `.agents/skills/`; scripts live in
 `$AI_MEMORY_PYDIR` (default `$AI_VAULT/automation/python`).
 
 ## 1. Start
 - An injected e4 memory summary **is** the resume; don't re-read memory to rebuild it. Without one,
-  run `e4-resume`: it reads `.ai-memory/onboarding.md`, `.ai-memory/context.md`,
-  `.ai-memory/architecture.md`, `.ai-memory/active-tasks.md`, `.ai-memory/progress.md`, the newest
+  run `e4-resume`: it reads `.e4-memory/onboarding.md`, `.e4-memory/context.md`,
+  `.e4-memory/architecture.md`, `.e4-memory/active-tasks.md`, `.e4-memory/progress.md`, the newest
   `sessions/` file and the `decisions.md` index. Otherwise open a file only when the task needs it.
-- Last session only auto-recorded → mention it; backfill only if asked. No `.ai-memory/` → offer `e4-init`.
+- Last session only auto-recorded → mention it; backfill only if asked. No `.e4-memory/` → offer `e4-init`.
 
 ## 2. Before changes
 - Restate the task. Check `decisions.md` before architectural changes; never silently contradict an

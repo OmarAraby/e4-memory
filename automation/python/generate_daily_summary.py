@@ -3,10 +3,10 @@
 generate_daily_summary.py — Roll up today's session entries from all projects
 into a single daily note in the global vault.
 
-Tier-2 aware: each project keeps one file per session in .ai-memory/sessions/
+Tier-2 aware: each project keeps one file per session in .e4-memory/sessions/
 (filenames are date-prefixed, e.g. 2026-06-18-164530-main.md). This scans each
 project's sessions/ for files whose name starts with the target date. For projects
-not yet migrated, it falls back to parsing the legacy single .ai-memory/session-log.md.
+not yet migrated, it falls back to parsing the legacy single .e4-memory/session-log.md.
 
 Usage:
     python generate_daily_summary.py --vault ~/AI-Vault --projects-root ~/code
@@ -16,18 +16,18 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from e4_memdir import find_memory_dirs  # noqa: E402  (sibling module)
 
 
 def find_memdirs(projects_root: Path) -> list[Path]:
-    """Find all .ai-memory directories under projects_root (depth-limited)."""
-    dirs: list[Path] = []
+    """Find all .e4-memory (or legacy .ai-memory) directories under projects_root (depth-limited)."""
     if not projects_root.exists():
-        return dirs
-    for memdir in list(projects_root.glob("*/.ai-memory")) + list(projects_root.glob("*/*/.ai-memory")):
-        if memdir.is_dir():
-            dirs.append(memdir)
-    return dirs
+        return []
+    return find_memory_dirs(projects_root)  # legacy .ai-memory/ too, until a repo is migrated
 
 
 def entries_for_date(memdir: Path, date_str: str) -> list[str]:
@@ -46,7 +46,7 @@ def entries_for_date(memdir: Path, date_str: str) -> list[str]:
 
 
 def project_name(memdir: Path) -> str:
-    # .../<project>/.ai-memory
+    # .../<project>/.e4-memory
     return memdir.parent.name
 
 

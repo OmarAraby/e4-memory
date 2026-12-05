@@ -1,6 +1,6 @@
 ---
 name: e4-end-session
-description: "[e4] Wrap up a work session: draft a new .ai-memory/sessions/ file with e4_session.py, fill it, and update task status, progress and decisions so the next session can resume. Use when the user says wrap up, checkpoint, end session, or save memory."
+description: "[e4] Wrap up a work session: draft a new .e4-memory/sessions/ file with e4_session.py, fill it, and update task status, progress and decisions so the next session can resume. Use when the user says wrap up, checkpoint, end session, or save memory."
 ---
 
 # e4-end-session — Persist this session to memory

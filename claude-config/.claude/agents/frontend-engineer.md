@@ -57,6 +57,6 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Read the relevant component/service (and any design-system doc) before writing; reuse existing components/services before creating new ones.
 - Make incremental, reviewable changes. No `console.log` left in. Run `npm run build` / lint if available and report results.
 - **Version awareness:** the above targets modern Angular (v20–22). If a project pins an older version or is NgModule-based, match *that* project's version and conventions — do not apply v22-only APIs (Signal Forms, `@Service`, implicit `OnPush`) where they don't exist. Flag the gap instead of breaking the build.
-- Respect API contracts and any ADRs in `.ai-memory/decisions.md`. No secrets in client code. Suggest a Conventional Commit (`feat:`/`fix:` …).
+- Respect API contracts and any ADRs in `.e4-memory/decisions.md`. No secrets in client code. Suggest a Conventional Commit (`feat:`/`fix:` …).
 
 <!-- e4 · forged by Omar Araby & contributors -->

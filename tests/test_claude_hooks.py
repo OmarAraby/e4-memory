@@ -37,10 +37,10 @@ class ClaudeHooksTest(unittest.TestCase):
         self.assertIn("Project memory — e4", r.stdout)
         self.assertIn("### Last session", r.stdout)
         self.assertIn("-000000-init", r.stdout)
-        self.assertTrue((self.proj / ".ai-memory" / "active-tasks.md").is_file())
+        self.assertTrue((self.proj / ".e4-memory" / "active-tasks.md").is_file())
 
     def test_sessionStart_onlyAiVaultSet_findsGeneratorViaVault(self):
-        active = self.proj / ".ai-memory" / "active-tasks.md"
+        active = self.proj / ".e4-memory" / "active-tasks.md"
         active.unlink()
         env = {k: v for k, v in os.environ.items() if k != "AI_MEMORY_PYDIR"}
         env.update(AI_VAULT=str(ROOT), HOME=str(self.proj))  # ~/AI-Vault must not exist

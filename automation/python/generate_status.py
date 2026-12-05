@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-generate_status.py — Regenerate .ai-memory/active-tasks.md from the task files.
+generate_status.py — Regenerate .e4-memory/active-tasks.md from the task files.
 
 Tier-3: active-tasks.md is a GENERATED VIEW (gitignored), so parallel branches never conflict
-on it. The source of truth is .ai-memory/tasks/*.md — each task's frontmatter `status` drives
+on it. The source of truth is .e4-memory/tasks/*.md — each task's frontmatter `status` drives
 which bucket it lands in. Run it after changing a task, or let the SessionStart hook run it.
 
 Statuses (frontmatter `status:`): in-progress → Current · todo → Next Up · blocked → Blocked ·
@@ -19,6 +19,9 @@ import datetime as dt
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from e4_memdir import memory_dir  # noqa: E402  (sibling module, path set above)
 
 TODAY = dt.date.today().isoformat()
 
@@ -58,12 +61,12 @@ def parse_task(path: Path) -> dict:
 
 
 def regenerate(project: str | Path) -> str:
-    """Rewrite <project>/.ai-memory/active-tasks.md from tasks/*.md; return a one-line summary.
+    """Rewrite <project>/.e4-memory/active-tasks.md from tasks/*.md; return a one-line summary.
 
     Importable so e4_task.py / e4_session.py reuse this exact view logic instead of copying it.
     Unrecognised-status warnings still go to stderr; the summary is returned, not printed.
     """
-    mem = Path(project).expanduser().resolve() / ".ai-memory"
+    mem = memory_dir(Path(project).expanduser().resolve())
     tasks_dir = mem / "tasks"
     tasks = [parse_task(f) for f in sorted(tasks_dir.glob("*.md"))] if tasks_dir.is_dir() else []
 

@@ -13,7 +13,9 @@
 # Input: JSON on stdin. Output: optional JSON to control the stop.
 
 INPUT="$(cat)"
-MEM=".ai-memory"
+MEM=".e4-memory"
+# Legacy fallback: repos set up before the rename keep .ai-memory/ until migrated.
+[ ! -d "$MEM" ] && [ -d ".ai-memory" ] && MEM=".ai-memory"
 TODAY="$(date +%F)"
 # Marker lives in temp (keyed by project path + date) so it never shows up in
 # 'git status' and never needs gitignoring.
@@ -57,7 +59,7 @@ cat <<'JSON'
 {
   "hookSpecificOutput": {
     "hookEventName": "Stop",
-    "additionalContext": "Reminder: there are uncommitted changes and no session file logged for today yet. If this is a good stopping point, run /e4:end-session to write a session file to .ai-memory/sessions/ and update progress.md and the relevant tasks/ file so the next session can resume cleanly."
+    "additionalContext": "Reminder: there are uncommitted changes and no session file logged for today yet. If this is a good stopping point, run /e4:end-session to write a session file to .e4-memory/sessions/ and update progress.md and the relevant tasks/ file so the next session can resume cleanly."
   }
 }
 JSON

@@ -1,6 +1,6 @@
 ---
 name: e4-new-task
-description: "[e4] Create a new tracked task file in .ai-memory/tasks/ with a collision-free timestamp ID; active-tasks.md regenerates from it. Use when the user asks to add, create or track a task."
+description: "[e4] Create a new tracked task file in .e4-memory/tasks/ with a collision-free timestamp ID; active-tasks.md regenerates from it. Use when the user asks to add, create or track a task."
 ---
 
 # e4-new-task — Create a tracked task

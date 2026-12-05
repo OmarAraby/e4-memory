@@ -2,7 +2,7 @@
 """
 e4_task.py — Create tasks and change their status without spending model tokens.
 
-Owns the task-file template and the status/checkpoint bookkeeping for .ai-memory/tasks/*.md.
+Owns the task-file template and the status/checkpoint bookkeeping for .e4-memory/tasks/*.md.
 Does NOT render the active-tasks view itself — it calls generate_status.regenerate() for that.
 
 Usage:
@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from generate_status import regenerate  # noqa: E402  (sibling module, path set above)
+from e4_memdir import MEM_DIR, MIGRATE_HINT, is_legacy, memory_dir  # noqa: E402
 
 STATUSES = ("todo", "in-progress", "blocked", "in-review", "done")
 PRIORITIES = ("low", "medium", "high", "critical")
@@ -73,7 +74,7 @@ def cmd_new(root: Path, title: str, priority: str) -> int:
         return 1
     now = dt.datetime.now()
     task_id = f"TASK-{now:%Y%m%d-%H%M%S}-{slugify(title)}"
-    path = root / ".ai-memory" / "tasks" / f"{task_id}.md"
+    path = memory_dir(root) / "tasks" / f"{task_id}.md"
     if path.exists():  # same title within the same second: re-running is a no-op
         print(rel(path, root))
         return 0
@@ -96,7 +97,7 @@ def cmd_new(root: Path, title: str, priority: str) -> int:
 
 def find_task(root: Path, task_id: str) -> Path | None:
     """Resolve a full id, an id without slug (TASK-YYYYMMDD-HHMMSS), or a file name."""
-    tasks = root / ".ai-memory" / "tasks"
+    tasks = memory_dir(root) / "tasks"
     key = Path(task_id).stem
     exact = tasks / f"{key}.md"
     if exact.is_file():
@@ -137,7 +138,7 @@ def append_checkpoint(text: str, line: str) -> str:
 def cmd_set_status(root: Path, task_id: str, status: str, note: str) -> int:
     path = find_task(root, task_id)
     if path is None:
-        print(f"e4: error: no unique task matches {task_id!r} in .ai-memory/tasks/")
+        print(f"e4: error: no unique task matches {task_id!r} in {memory_dir(root).name}/tasks/")
         return 1
     text = path.read_text(encoding="utf-8")
     new_text, old = set_front_matter_status(text, status)
@@ -155,7 +156,7 @@ def cmd_set_status(root: Path, task_id: str, status: str, note: str) -> int:
 
 def main() -> int:
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--project", default=".", help="project root (contains .ai-memory/)")
+    common.add_argument("--project", default=".", help="project root (contains .e4-memory/)")
     ap = argparse.ArgumentParser(description="e4 task bookkeeping (no model needed)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p_new = sub.add_parser("new", parents=[common],
@@ -170,9 +171,12 @@ def main() -> int:
     args = ap.parse_args()
 
     root = Path(args.project).expanduser().resolve()
-    if not (root / ".ai-memory").is_dir():
-        print(f"e4: error: no .ai-memory/ in {root}. Run /e4:init first.")
+    mem = memory_dir(root)
+    if not mem.is_dir():
+        print(f"e4: error: no {MEM_DIR}/ in {root}. Run /e4:init first.")
         return 1
+    if is_legacy(mem):
+        print(f"e4: note: this repo still uses {mem.name}/; {MIGRATE_HINT}", file=sys.stderr)
     if args.cmd == "new":
         return cmd_new(root, args.title, args.priority)
     return cmd_set_status(root, args.task_id, args.status, args.note)

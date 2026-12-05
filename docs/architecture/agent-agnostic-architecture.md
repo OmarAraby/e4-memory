@@ -1,6 +1,6 @@
 # Agent-Agnostic Architecture
 
-> How e4 separates a **portable memory core** (Obsidian vault + `.ai-memory/` + shared workflows)
+> How e4 separates a **portable memory core** (Obsidian vault + `.e4-memory/` + shared workflows)
 > from thin **agent adapters** (Claude Code, GitHub Copilot, Cursor, …). Read this before adding an
 > agent or changing a workflow. Setup steps live in [`../agent-setup.md`](../agent-setup.md).
 
@@ -14,7 +14,7 @@ definitions were the Claude slash commands, so no other agent could use the syst
 
 | Component | Implementation (evidence) | Agent dependency |
 |---|---|---|
-| Persistent memory | `.ai-memory/` markdown in each repo (`project-template/.ai-memory/`, `init_project_memory.py`) | Portable |
+| Persistent memory | `.e4-memory/` markdown in each repo (`project-template/.e4-memory/`, `init_project_memory.py`) | Portable |
 | Obsidian knowledge base | `User/ Knowledge/ Templates/ DailyLogs/ Projects/ Archive/`, `docs/OBSIDIAN-INTEGRATION.md` | Portable (a few "Claude:" wordings) |
 | Agent instructions | `project-template/CLAUDE.md` (the only contract) | Claude-specific *file*, mostly portable *content* |
 | Workflows | `claude-config/.claude/commands/e4/*.md` (`/e4:init`, `resume`, `new-task`, `end-session`, `pr`) | Claude-specific (`!` injection, `$ARGUMENTS`, `/e4:` namespace), portable logic |
@@ -26,7 +26,7 @@ definitions were the Claude slash commands, so no other agent could use the syst
 
 | Component | Treatment |
 |---|---|
-| `.ai-memory/` format, locations, naming contracts | **Kept unchanged** |
+| `.e4-memory/` format, locations, naming contracts | **Kept unchanged** |
 | Obsidian vault and links | **Kept**; template wording neutralised ("AI agent:" instead of "Claude:") |
 | Operating contract | **Extracted** into `project-template/AGENTS.md` (agent-neutral); `project-template/CLAUDE.md` is now a thin file that `@AGENTS.md`-imports it and adds Claude-only notes |
 | Workflows | **Shared definition**: `agents-config/.agents/skills/e4-*/SKILL.md` (Agent Skills format) |
@@ -41,7 +41,7 @@ definitions were the Claude slash commands, so no other agent could use the syst
 flowchart TB
   subgraph Core["Portable core (agent-neutral)"]
     Vault["Obsidian vault<br/>User/ Knowledge/ Templates/<br/>DailyLogs/ Projects/ Archive/"]
-    Mem[".ai-memory/ (per repo, committed)<br/>onboarding · context · architecture<br/>decisions · progress · tasks/ · sessions/"]
+    Mem[".e4-memory/ (per repo, committed)<br/>onboarding · context · architecture<br/>decisions · progress · tasks/ · sessions/"]
     Contract["AGENTS.md<br/>(operating contract)"]
     Skills[".agents/skills/e4-*/SKILL.md<br/>(init · resume · new-task · end-session · pr)"]
     Py["automation/python<br/>init · status · validate · daily · archive · dashboard"]
@@ -84,8 +84,8 @@ generated from the core.
 | Workflow logic | `agents-config/.agents/skills/e4-*/SKILL.md` | no | — |
 | Claude-only workflow bits | `claude-config/overlays/<name>.md` | no | — |
 | `claude-config/.claude/commands/e4/{init,resume,new-task,end-session,pr}.md` | skill + overlay | **yes** — never hand-edit | `python automation/python/sync_agent_adapters.py` |
-| `.ai-memory/active-tasks.md` | `.ai-memory/tasks/*.md` | yes (unchanged) | `generate_status.py` |
-| `Projects/*.md` dashboards | each repo's `.ai-memory/` | yes (unchanged) | `create_dashboard.py` |
+| `.e4-memory/active-tasks.md` | `.e4-memory/tasks/*.md` | yes (unchanged) | `generate_status.py` |
+| `Projects/*.md` dashboards | each repo's `.e4-memory/` | yes (unchanged) | `create_dashboard.py` |
 
 `sync_agent_adapters.py --check` (also run by the test suite) fails when a generated command is stale.
 
@@ -116,7 +116,7 @@ sequenceDiagram
   autonumber
   actor Dev as Developer
   participant A as Agent (any)
-  participant M as .ai-memory/
+  participant M as .e4-memory/
   participant V as Obsidian vault
 
   Note over A: Session start
@@ -198,7 +198,7 @@ nothing is sent off-machine by e4 itself.
   verified headless). Mitigated by a fallback sentence in `CLAUDE.md` telling Claude to read the file;
   launching from the repo root avoids it.
 - **Copilot cloud agent cannot read `~/AI-Vault/`.** Anything it needs must be in the repo — put
-  the key standards in `.ai-memory/onboarding.md` → *Project Conventions Snapshot*.
+  the key standards in `.e4-memory/onboarding.md` → *Project Conventions Snapshot*.
 - **Copilot/Cursor integrations are statically validated only** (spec checks, file layout). No
   Copilot or Cursor runtime was available to exercise them.
 - **`/e4:init` now also installs `AGENTS.md` and `.agents/skills/`**, and its `CLAUDE.md` step
@@ -216,7 +216,7 @@ python ~/AI-Vault/automation/python/init_project_memory.py <repo> --with-agents-
 #   @AGENTS.md
 python ~/AI-Vault/automation/python/validate_memory.py --project <repo> --agents
 ```
-To revert, delete `AGENTS.md` and `.agents/skills/e4-*` and drop the import line. `.ai-memory/` is
+To revert, delete `AGENTS.md` and `.agents/skills/e4-*` and drop the import line. `.e4-memory/` is
 never touched.
 
 ## 8. Adding another agent

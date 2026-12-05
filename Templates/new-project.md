@@ -8,13 +8,13 @@ created: {{date}}
 # {{Project Name}}
 
 > Project index note. Lives in the global vault at `Projects/{{project-name}}.md`.
-> Links to the project's local `.ai-memory/` directory.
+> Links to the project's local `.e4-memory/` directory.
 
 ## Overview
 **One-line description**: 
 
 **Repository**: `path/or/url`
-**Local memory**: `[[{{project-name}}/.ai-memory/context|Project Context]]`
+**Local memory**: `[[{{project-name}}/.e4-memory/context|Project Context]]`
 **Status**: #status/active
 **Started**: {{date}}
 

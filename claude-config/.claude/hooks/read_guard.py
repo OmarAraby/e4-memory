@@ -4,7 +4,7 @@ read_guard.py — e4 PreToolUse hook (Read | Grep | Glob): deny reads that burn 
 
 Denies, with a reason that says how to proceed:
   * Read of a file matching PATTERNS below (lockfiles, minified bundles, build/dependency dirs,
-    .git internals, the vault Archive/) or of an old .ai-memory/sessions/ file (only the newest
+    .git internals, the vault Archive/) or of an old .e4-memory/sessions/ file (only the newest
     session is useful context);
   * Read of any file over MAX_BYTES unless offset/limit (or pages) is given;
   * Grep/Glob aimed at a denied directory (Grep on a single lockfile stays allowed: it is the cheap
@@ -105,8 +105,8 @@ def match_rule(rel: str, deny, allow, dirs_only: bool = False) -> str | None:
 
 
 def old_session(path: Path) -> str | None:
-    """Return the newest session's name if `path` is an older .ai-memory/sessions/ file."""
-    if path.parent.name != "sessions" or path.parent.parent.name != ".ai-memory" \
+    """Return the newest session's name if `path` is an older .e4-memory/sessions/ file."""
+    if path.parent.name != "sessions" or path.parent.parent.name not in (".e4-memory", ".ai-memory") \
             or not SESSION_NAME.match(path.name):
         return None
     names = sorted(p.name for p in path.parent.glob("*.md") if SESSION_NAME.match(p.name))

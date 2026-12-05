@@ -1,6 +1,6 @@
 ---
 name: e4-init
-description: "[e4] Set up e4 persistent memory in this project: scaffold .ai-memory/, AGENTS.md, the shared e4 skills, .gitattributes and .gitignore. Top-up only; never overwrites existing memory. Use when the user asks to initialize or install project memory."
+description: "[e4] Set up e4 persistent memory in this project: scaffold .e4-memory/, AGENTS.md, the shared e4 skills, .gitattributes and .gitignore. Top-up only; never overwrites existing memory. Use when the user asks to initialize or install project memory."
 ---
 
 # e4-init — Initialize project memory
@@ -10,9 +10,12 @@ Project name: <!-- adapter:args -->the name the user gave with this request<!-- 
 
 ## Step 1 — Detect what's already installed
 This workflow is a **top-up**: install only what is MISSING, never overwrite what exists. Check
-independently for each piece — `.ai-memory/`, `./.agents/skills/e4-*`, `AGENTS.md` (and its memory
+independently for each piece — `.e4-memory/`, `./.agents/skills/e4-*`, `AGENTS.md` (and its memory
 section), `.gitattributes`, `.gitignore`<!-- adapter:detect-extra --><!-- /adapter:detect-extra --> — and decide per piece:
-- If `.ai-memory/` exists → SKIP Step 2 (do not touch existing memory), but CONTINUE to the remaining steps to add any missing pieces.
+- If only the legacy `.ai-memory/` folder exists (pre-rename e4) → do NOT create `.e4-memory/`. Tell the user to
+  rename it first with `python "<scripts dir>/migrate_memory_dir.py" --project .` (it uses `git mv` and updates
+  AGENTS.md, CLAUDE.md, .gitignore and .gitattributes), then re-run this workflow, and stop.
+- If `.e4-memory/` exists → SKIP Step 2 (do not touch existing memory), but CONTINUE to the remaining steps to add any missing pieces.
 - If ALL pieces already exist → report that the project is fully set up and stop.
 - Reinitialize memory from scratch ONLY if the user explicitly asks.
 
@@ -21,7 +24,7 @@ Resolve these two locations once, before Step 2 (quote them in commands — they
   If that folder doesn't exist, use `./scripts/` instead.
 - **`<scripts dir>`** = <!-- adapter:scripts-dir -->`$AI_MEMORY_PYDIR` if set, else `<e4 vault>/automation/python` (read it with `echo "$AI_MEMORY_PYDIR"`; PowerShell: `$env:AI_MEMORY_PYDIR`)<!-- /adapter:scripts-dir -->.
 
-## Step 2 — Scaffold the structure (only if `.ai-memory/` is missing)
+## Step 2 — Scaffold the structure (only if `.e4-memory/` is missing)
 Prefer the bundled initializer if available; otherwise create files yourself.
 
 Look for the init script in these locations (first match wins):
@@ -34,7 +37,7 @@ If found, run it (try `python3`, fall back to `python` on Windows):
 python3 <path> . --name "<project name>"
 ```
 
-If NOT found, create the structure yourself. Create `.ai-memory/` with these files, each with YAML front-matter (`tags`, `type`, `updated: <today>`):
+If NOT found, create the structure yourself. Create `.e4-memory/` with these files, each with YAML front-matter (`tags`, `type`, `updated: <today>`):
 - `onboarding.md` — entry point: what the project is, read order, golden rules, env setup, how to run tests
 - `context.md` — purpose, goals, scope, constraints, domain glossary
 - `architecture.md` — system overview, tech stack table, components, data model, design principles
@@ -62,9 +65,9 @@ Ensure `./.gitattributes` contains these lines — **create it if missing; if it
 append only the lines not already present** (don't duplicate or reorder existing entries):
 ```
 *.sh text eol=lf
-.ai-memory/decisions.md   merge=union
+.e4-memory/decisions.md   merge=union
 # legacy pre-Tier-2 repos only (git does not allow comments at the end of a line)
-.ai-memory/session-log.md merge=union
+.e4-memory/session-log.md merge=union
 ```
 `merge=union` is a built-in git driver — no `.git/config` setup needed; the committed
 `.gitattributes` carries it to every clone. It covers only the append-only files; `progress.md`
@@ -75,18 +78,18 @@ holds stable fields (rare conflicts) and `active-tasks.md` is gitignored (next s
 so it must NOT be committed — otherwise two branches regenerate different content and conflict.
 Ensure `./.gitignore` contains this line (create the file if missing; append only if not already present):
 ```
-.ai-memory/active-tasks.md
+.e4-memory/active-tasks.md
 ```
 If the repo already tracks `active-tasks.md` from before, untrack it once (keeps the file on disk):
-`git rm --cached .ai-memory/active-tasks.md`.
+`git rm --cached .e4-memory/active-tasks.md`.
 
 ## Step 6 — Install AGENTS.md (the agent-neutral operating contract)
 If `AGENTS.md` does not exist at the project root, create it from `<e4 vault>/project-template/AGENTS.md`,
 or write the standard one with: session-start protocol, before-changes checks, memory-update rules,
 task-tracking rules, session-summary rules, coding rules.
 
-If `AGENTS.md` already exists, do NOT clobber it — instead append a short `## Persistent Memory (.ai-memory)`
-section pointing at `.ai-memory/` and the read order, only if such a section isn't already present.
+If `AGENTS.md` already exists, do NOT clobber it — instead append a short `## Persistent Memory (.e4-memory)`
+section pointing at `.e4-memory/` and the read order, only if such a section isn't already present.
 
 ## Step 7 — Agent-specific integration
 <!-- adapter:agent-steps -->
@@ -103,6 +106,6 @@ Print a short confirmation:
 - which files were created (or skipped)<!-- adapter:confirm-extra --><!-- /adapter:confirm-extra -->
 - the read order
 - remind the user to fill in `context.md` and `architecture.md`
-- suggest committing `.ai-memory/`, `.agents/`, `AGENTS.md`<!-- adapter:commit-extra --><!-- /adapter:commit-extra -->, and `.gitattributes` to git (the `.gitattributes` pins `*.sh` to LF for Windows hooks and union-merges the append-only memory files to avoid cross-branch conflicts)
+- suggest committing `.e4-memory/`, `.agents/`, `AGENTS.md`<!-- adapter:commit-extra --><!-- /adapter:commit-extra -->, and `.gitattributes` to git (the `.gitattributes` pins `*.sh` to LF for Windows hooks and union-merges the append-only memory files to avoid cross-branch conflicts)
 
 Do not start coding work. This workflow only sets up memory.

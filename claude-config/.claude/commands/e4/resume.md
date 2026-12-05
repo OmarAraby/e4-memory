@@ -17,18 +17,20 @@ read **no files**. Post the Resume Summary below from that block alone, then sto
 ## Case 2 — no injected summary, or a full resume
 1. Refresh the generated view: `python3 .claude/hooks/e4.py status --project .`
 2. Read, in order:
-   1. `.ai-memory/onboarding.md`
-   2. `.ai-memory/context.md`
-   3. `.ai-memory/architecture.md`
-   4. `.ai-memory/active-tasks.md`
-   5. `.ai-memory/progress.md`
+   1. `.e4-memory/onboarding.md`
+   2. `.e4-memory/context.md`
+   3. `.e4-memory/architecture.md`
+   4. `.e4-memory/active-tasks.md`
+   5. `.e4-memory/progress.md`
    6. the **newest** session file
-   7. only the index table of `.ai-memory/decisions.md`
-   - Newest session: `ls -1 .ai-memory/sessions/[0-9][0-9][0-9][0-9]-*.md` and take the
+   7. only the index table of `.e4-memory/decisions.md`
+   - Newest session: `ls -1 .e4-memory/sessions/[0-9][0-9][0-9][0-9]-*.md` and take the
      lexically-last name (a bare `*.md` glob would wrongly pick `sessions/README.md`).
      If it is an `*-auto.md` breadcrumb or its TL;DR is still `<!-- e4:fill TL;DR -->`, the session
      wasn't saved: also read the newest file that has a real TL;DR, and say so in the summary.
-   - Legacy: no `sessions/` → read the top entry of `.ai-memory/session-log.md`.
+   - Legacy: no `sessions/` → read the top entry of `.e4-memory/session-log.md`.
+   - Legacy folder: no `.e4-memory/` but an `.ai-memory/` → read the same files from `.ai-memory/`, and
+     suggest renaming it with `migrate_memory_dir.py --project .` in the summary.
    - Missing files → note them and suggest `/e4:init`.
 3. Run `git status --short`; if files are uncommitted, note the count as drift.
 

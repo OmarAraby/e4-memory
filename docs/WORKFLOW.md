@@ -42,7 +42,7 @@ A1. If the agent injected an e4 memory summary at session start (Claude
     saved session's TL;DR + Next actions), that summary IS the resume —
     do not re-read memory files to rebuild it, and no separate Resume
     Summary is needed unless the user asks.
-A2. Open an individual .ai-memory/ file only when the current task
+A2. Open an individual .e4-memory/ file only when the current task
     needs it (architecture.md before structural work, the task's
     tasks/<id>.md before working on it). decisions.md is consulted
     before architectural changes (B2).
@@ -55,7 +55,7 @@ A3. If there is no injected summary (agents without hooks, or hooks
     Summary (≤7 lines).
 A4. If the latest session was only auto-recorded, mention it once;
     backfill it only if the user asks.
-A5. If .ai-memory/ is absent → offer e4-init (/e4:init).
+A5. If .e4-memory/ is absent → offer e4-init (/e4:init).
 ```
 
 ## Rule Set B — Before Making Changes
@@ -103,7 +103,7 @@ D6. tasks/<task-id>.md — check acceptance criteria; set status: done,
 > Triggered when the user says "wrap up"/"checkpoint", or before ending.
 
 ```
-E1. WRITE A NEW FILE to .ai-memory/sessions/ named
+E1. WRITE A NEW FILE to .e4-memory/sessions/ named
     YYYY-MM-DD-HHMMSS-<branch>.md (never edit an existing one) with:
     TL;DR · Did · Decisions · State · Blockers · Next actions
     (numbered) · Checkpoint block · Files changed · Commits.
@@ -125,9 +125,9 @@ E4. State the single first action for the next session.
 > every turn, so it stays ~300 words). The detail it points to lives here.
 
 ### Identity & sources of truth
-- The agent works as a senior engineer with persistent memory in `.ai-memory/`. Global preferences and
+- The agent works as a senior engineer with persistent memory in `.e4-memory/`. Global preferences and
   standards live in the vault (`$AI_VAULT/User/`, default `~/AI-Vault/User/`); treat both as authoritative.
-- `.ai-memory/` is committed to git and must never contain secrets.
+- `.e4-memory/` is committed to git and must never contain secrets.
 
 ### Coding rules
 - Follow `~/AI-Vault/User/coding-standards.md` (naming, error handling, testing, security);
@@ -144,7 +144,7 @@ Memory files are plain markdown — edit them directly and keep entries concise 
 the generated `active-tasks.md` and status changes, which go through `e4_task.py`.
 
 ### Task tracking
-- One file per task: `.ai-memory/tasks/TASK-<YYYYMMDD-HHMMSS>-<slug>.md`, created with
+- One file per task: `.e4-memory/tasks/TASK-<YYYYMMDD-HHMMSS>-<slug>.md`, created with
   `e4-new-task` (`/e4:new-task` in Claude Code; both run `e4_task.py new`). IDs are timestamps, never sequential, so two branches can't
   both allocate the same ID.
 - The task file's `status:` (`todo` / `in-progress` / `blocked` / `in-review` / `done`) is the source
@@ -161,9 +161,9 @@ the generated `active-tasks.md` and status changes, which go through `e4_task.py
 - Use Obsidian-style `[[note]]` links inside memory files so the graph stays connected.
 
 ### Automation (`~/AI-Vault/automation/` or the project's `scripts/`)
-- `init_project_memory` — scaffold `.ai-memory/`; `generate_status` — regenerate `active-tasks.md`
+- `init_project_memory` — scaffold `.e4-memory/`; `generate_status` — regenerate `active-tasks.md`
   (also run by the SessionStart hook); `e4_task` — create tasks / change status; `e4_session` —
-  draft a session file; `e4_pr` — PR facts sheet; `validate_memory` — check `.ai-memory/` and agent wiring; `generate_daily_summary` — roll session files into the daily log;
+  draft a session file; `e4_pr` — PR facts sheet; `validate_memory` — check `.e4-memory/` and agent wiring; `generate_daily_summary` — roll session files into the daily log;
   `archive_completed_tasks` — archive done tasks; `create_dashboard` — (re)generate dashboards
   and the global project index.
 
@@ -184,7 +184,7 @@ the generated `active-tasks.md` and status changes, which go through `e4_task.py
 | first message of a session | Use the injected summary, else `e4-resume` (Rule Set A) |
 | "resume" / `e4-resume` · `/e4:resume [full]` | Resume Summary; reads files only if the summary is missing or `full` |
 | "checkpoint" / "wrap up" / `e4-end-session` · `/e4:end-session` | Rule Set E via `e4_session.py draft` |
-| `e4-init` · `/e4:init` | Scaffold `.ai-memory/`, skills, `AGENTS.md` (+ hooks and `CLAUDE.md` in Claude Code); top-up only |
+| `e4-init` · `/e4:init` | Scaffold `.e4-memory/`, skills, `AGENTS.md` (+ hooks and `CLAUDE.md` in Claude Code); top-up only |
 | `e4-new-task` · `/e4:new-task <title> [-- detail]` | `e4_task.py new`; `active-tasks.md` regenerates |
 | "write the PR" / `e4-pr` · `/e4:pr [create]` | `e4_pr.py facts` → description in `.git/e4/PR_BODY.md`; `create` pushes + opens it |
 | "what's next?" | Current task + first next action from the injected summary |
