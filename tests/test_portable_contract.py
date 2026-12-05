@@ -63,7 +63,7 @@ class PortableContractTest(unittest.TestCase):
 
     def test_claudeCommands_injectResolvedPathsWithPermission(self):
         for f in (ROOT / "claude-config/.claude/commands/e4").glob("*.md"):
-            if f.stem == "CONTRIBUTORS":
+            if f.stem in ("CONTRIBUTORS", "help"):  # help is static text: it runs no script
                 continue
             text = f.read_text(encoding="utf-8")
             # Verified headless: `${VAR:-x}`, `$VAR` and a failing `printenv` all make Claude Code

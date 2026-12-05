@@ -12,6 +12,7 @@
 #   ./ai-memory.sh recall [--project PROJ] KEYWORDS # search sessions, ADRs, tasks (PROJ defaults to .)
 #   ./ai-memory.sh sync-base [status|set-base B|install-hook|uninstall-hook] [--project PROJ]
 #                                                   # pull the base branch (main/master/develop) into this branch
+#   ./ai-memory.sh help [NAME|all]                  # the e4 reference: commands, hooks, settings, scripts
 #
 # Configure these or set as env vars:
 VAULT="${AI_VAULT:-$HOME/AI-Vault}"
@@ -19,7 +20,7 @@ PROJECTS_ROOT="${AI_PROJECTS_ROOT:-$HOME/code}"
 PYDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../python" && pwd)"
 
 set -euo pipefail
-cmd="${1:-help}"; shift || true
+cmd="${1:-}"; shift || true
 
 case "$cmd" in
   daily)
@@ -56,6 +57,9 @@ case "$cmd" in
   sync-base)
     python3 "$PYDIR/e4_sync_base.py" "$@"
     ;;
+  help)
+    python3 "$PYDIR/e4_help.py" "$@"
+    ;;
   *)
     cat <<USAGE
 ai-memory.sh — memory maintenance
@@ -76,6 +80,8 @@ Commands:
             [--base B] [--strategy merge|rebase] [--autostash]
                     Pull the latest base branch into the current branch (no work lost);
                     install-hook does it after every branch switch
+  help [NAME|all]   The e4 reference: every command, hook, setting and script;
+                    NAME (e.g. sync-base, read_guard) prints its usage and examples
 
 Env:
   AI_VAULT=$VAULT

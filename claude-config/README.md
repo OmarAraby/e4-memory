@@ -6,7 +6,7 @@ Copy the `.claude/` directory here into your project root (or merge into an exis
     chmod +x /path/to/project/.claude/hooks/*.sh
 
 Contents:
-- `.claude/commands/e4/` → slash commands: /e4:init, /e4:end-session, /e4:resume, /e4:new-task, /e4:pr, /e4:recall, /e4:sync-base
+- `.claude/commands/e4/` → slash commands: /e4:init, /e4:end-session, /e4:resume, /e4:new-task, /e4:pr, /e4:recall, /e4:sync-base, /e4:help
                          (GENERATED from ../agents-config/.agents/skills/ + overlays/ by
                           automation/python/sync_agent_adapters.py — don't edit them directly)
 - `.claude/hooks/`     → session_start.sh, session_end.sh, stop_reminder.sh,

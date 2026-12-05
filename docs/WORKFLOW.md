@@ -190,6 +190,7 @@ the generated `active-tasks.md` and status changes, which go through `e4_task.py
 | "what's next?" | Current task + first next action from the injected summary |
 | "why did we…?" / "did we ever…?" / `e4-recall` · `/e4:recall <keywords>` | `e4_recall.py` keyword search over sessions, ADRs and tasks; read only the matching lines |
 | "update my branch from main" / `e4-sync-base` · `/e4:sync-base [branch] \| hook on` | `e4_sync_base.py`: fetch + merge the base branch into the current one; stops on uncommitted changes or conflicts |
+| "what can e4 do?" / "how does … work?" / `e4-help` · `/e4:help [name]` | Show the e4 reference (commands, hooks, settings, scripts), or one section of it |
 | "status" | Summarize `progress.md` + the task counts |
 
 ## Worked Example
