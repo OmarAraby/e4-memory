@@ -36,3 +36,7 @@ jobs:
         run: python automation/python/test_e4_pr.py
       - name: test_adr_nudge
         run: python automation/python/test_adr_nudge.py
+      - name: unittest suite (tests/)
+        run: python -m unittest discover -s tests -v
+      - name: generated Claude commands up to date
+        run: python automation/python/sync_agent_adapters.py --check

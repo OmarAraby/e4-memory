@@ -60,13 +60,22 @@ def main() -> int:
 
         # 1. init ----------------------------------------------------------------------------
         run(["git", "init", "-q"], proj, env)
-        r = run([py, str(PYDIR / "init_project_memory.py"), str(proj), "--name", "Smoke", "--with-claude-md"], proj, env)
+        r = run([py, str(PYDIR / "init_project_memory.py"), str(proj), "--name", "Smoke",
+                 "--with-agents-md", "--with-claude-md"], proj, env)
         mem = proj / ".ai-memory"
         check("init: .ai-memory scaffolded", r.returncode == 0 and (mem / "progress.md").is_file(), out(r))
-        template = (REPO / "project-template" / "CLAUDE.md").read_text(encoding="utf-8").replace("\r\n", "\n")
-        written = (proj / "CLAUDE.md").read_text(encoding="utf-8")
-        check("init: CLAUDE.md is the slim template", written == template)
-        check("template CLAUDE.md is slim (<= 350 words)", len(template.split()) <= 350, f"{len(template.split())} words")
+        loaded = 0
+        for name in ("AGENTS.md", "CLAUDE.md"):
+            template = (REPO / "project-template" / name).read_text(encoding="utf-8").replace("\r\n", "\n")
+            written = (proj / name).read_text(encoding="utf-8")
+            check(f"init: {name} is the template", written == template)
+            loaded += len(template.split())
+        # AGENTS.md + CLAUDE.md are both loaded every turn in Claude Code, so keep them slim together.
+        check("template AGENTS.md + CLAUDE.md stay slim (<= 400 words)", loaded <= 400, f"{loaded} words")
+        standalone = run([py, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import init_project_memory as m; "
+                          "print(len(m.CLAUDE_MD.split()))", str(PYDIR)], proj, env)
+        check("standalone CLAUDE.md is slim (<= 350 words)", standalone.stdout.strip().isdigit()
+              and int(standalone.stdout) <= 350, out(standalone))
         (proj / ".claude" / "hooks").mkdir(parents=True)
         for hook in HOOKS.iterdir():
             if hook.is_file():
