@@ -24,7 +24,7 @@ import re
 import sys
 from pathlib import Path
 
-WORKFLOWS = ("init", "resume", "new-task", "end-session", "pr", "recall")
+WORKFLOWS = ("init", "resume", "new-task", "end-session", "pr", "recall", "sync-base")
 SKILLS_DIR = Path("agents-config/.agents/skills")
 OVERLAYS_DIR = Path("claude-config/overlays")
 COMMANDS_DIR = Path("claude-config/.claude/commands/e4")

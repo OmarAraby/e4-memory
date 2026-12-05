@@ -14,6 +14,9 @@ If you extend or fix these commands, **sign your work** — add a line below.
 - `/e4:resume` — re-read memory and post a Resume Summary
 - `/e4:new-task` — create a tracked task file
 - `/e4:end-session` — persist the session to memory (the workhorse)
+- `/e4:pr` — write (and optionally open) the PR description from commits + memory
+- `/e4:recall` — keyword search over past sessions, ADRs and tasks
+- `/e4:sync-base` — pull the latest base branch into the current branch (optional hook on every switch)
 
 ## How to add yourself
 1. Add a row to the table above with your handle, name, role, and the month you joined.

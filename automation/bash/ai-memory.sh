@@ -10,6 +10,8 @@
 #   ./ai-memory.sh doctor [PROJ] [--fix|--force]  # health-check the e4 install
 #   ./ai-memory.sh migrate [PROJ] [--dry-run]     # rename legacy .ai-memory/ to .e4-memory/
 #   ./ai-memory.sh recall [--project PROJ] KEYWORDS # search sessions, ADRs, tasks (PROJ defaults to .)
+#   ./ai-memory.sh sync-base [status|set-base B|install-hook|uninstall-hook] [--project PROJ]
+#                                                   # pull the base branch (main/master/develop) into this branch
 #
 # Configure these or set as env vars:
 VAULT="${AI_VAULT:-$HOME/AI-Vault}"
@@ -51,6 +53,9 @@ case "$cmd" in
   recall)
     python3 "$PYDIR/e4_recall.py" "$@"
     ;;
+  sync-base)
+    python3 "$PYDIR/e4_sync_base.py" "$@"
+    ;;
   *)
     cat <<USAGE
 ai-memory.sh — memory maintenance
@@ -67,6 +72,10 @@ Commands:
                     under AI_PROJECTS_ROOT)
   recall [--project PROJ] [--in sessions|adrs|tasks] KEYWORDS
                     Search past sessions, ADRs and tasks ("a phrase", -exclude)
+  sync-base [status|set-base BRANCH|install-hook|uninstall-hook] [--project PROJ]
+            [--base B] [--strategy merge|rebase] [--autostash]
+                    Pull the latest base branch into the current branch (no work lost);
+                    install-hook does it after every branch switch
 
 Env:
   AI_VAULT=$VAULT
