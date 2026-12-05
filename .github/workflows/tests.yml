@@ -1,0 +1,42 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Configure git identity (smoke test makes commits)
+        run: |
+          git config --global user.name "ci"
+          git config --global user.email "ci@example.invalid"
+      - name: smoke_test
+        run: python automation/python/smoke_test.py
+      - name: test_e4_doctor
+        run: python automation/python/test_e4_doctor.py
+      - name: test_e4_pr
+        run: python automation/python/test_e4_pr.py
+      - name: test_adr_nudge
+        run: python automation/python/test_adr_nudge.py
+      - name: unittest suite (tests/)
+        run: python -m unittest discover -s tests -v
+      - name: generated Claude commands up to date
+        run: python automation/python/sync_agent_adapters.py --check

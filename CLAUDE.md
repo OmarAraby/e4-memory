@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-`D:\AI-Vault` is the **global Obsidian vault** for the **AI Memory System for Claude Code** — a persistent-memory system that gives Claude long-term memory across projects, sessions, and restarts. The full distribution currently ships as zip bundles in the root (`files.zip`, `files (1).zip`); `files (1).zip` is the newer, more complete bundle (adds `claude-config/` slash commands + hooks and `COMMANDS-AND-HOOKS.md`). Unpacking `vault-structure/` from the bundle into this directory is what turns it into the live vault.
+This repository is **e4**, the **AI Memory System for Claude Code** — a persistent-memory system that gives Claude long-term memory across projects, sessions, and restarts. The repo root doubles as the **global Obsidian vault** (cloned to e.g. `~/AI-Vault` or `D:\AI-Vault`): the vault folders (`User/`, `Knowledge/`, `Templates/`, `DailyLogs/`, `Projects/`, `Archive/`) live at the top level, next to the reusable system (`claude-config/`, `automation/`, `project-template/`, `docs/`). Personal content in those folders stays local and untracked (see `.gitignore`); only each folder's `README.md` and the `*.example.md` files are committed.
 
-This is a **docs + templates + automation-scripts** project, not a compiled application. There is no build step. The Python automation is stdlib-only (no dependencies, no package manifest) and the Bash/PowerShell scripts are thin wrappers over it. Tests are all stdlib: `python -m unittest discover -s tests` (hook tests need `bash`), plus the scripts next to the code (`python automation/python/smoke_test.py`, `python automation/python/test_e4_doctor.py`, `python automation/python/test_e4_pr.py`, `python automation/python/test_adr_nudge.py`); `python automation/python/sync_agent_adapters.py --check` verifies the generated Claude commands — do not invent other build/lint/test commands.
+This is a **docs + templates + automation-scripts** project, not a compiled application. There is no build step. The Python automation is stdlib-only (no dependencies, no package manifest) and the Bash/PowerShell scripts are thin wrappers over it. Tests are all stdlib: `python -m unittest discover -s tests` (hook tests need `bash`), plus the scripts next to the code (`smoke_test.py`, `test_e4_doctor.py`, `test_e4_pr.py`, `test_adr_nudge.py` in `automation/python/`, each run as `python automation/python/<name>.py`); `python automation/python/sync_agent_adapters.py --check` verifies the generated Claude commands. CI runs all of them on Linux and Windows via `.github/workflows/tests.yml` — do not invent other build/lint/test commands.
 
 ## Agent-agnostic layout (portable core + adapters)
 
@@ -80,7 +80,7 @@ The wrappers read `AI_VAULT`, `AI_MEMORY_PYDIR`, and `AI_PROJECTS_ROOT` from the
 
 ## Conventions when editing memory content
 
-- All notes use YAML front-matter with tags and `{{date}}` placeholders (Templater-compatible). Templates in `vault-structure/Templates/` are the global source; `project-template/.ai-memory/` mirrors them as live per-project starting files — keep the two in sync when changing a template.
+- All notes use YAML front-matter with tags and `{{date}}` placeholders (Templater-compatible). Templates in `Templates/` are the global source; `project-template/.ai-memory/` mirrors them as live per-project starting files — keep the two in sync when changing a template.
 - Use Obsidian-style `[[note]]` links inside memory files so the knowledge graph stays connected.
 - Session history is **one file per session** in `.ai-memory/sessions/`, named `YYYY-MM-DD-HHMMSS-<branch>.md` so the lexically-last file is the newest. Files are immutable — never edit one, write a new one. A strong 2–3 line TL;DR in each is what makes the next session resume instantly; a file without one is treated as an incomplete auto-breadcrumb.
 - `active-tasks.md` and the `Projects/` dashboards are **generated** — edit the source (`tasks/*.md`, the repos) and regenerate, never the view.

@@ -64,12 +64,20 @@ The `.gitignore` enforces most of this, but **check your diff before every commi
 - Every PR explains **what** and **why**; link any related issue.
 - Fill in the PR template checklist (including the "no personal data / no secrets" box).
 
-## No build step — but run the tests
+## No build step, stdlib tests
 
-This is a docs + templates + scripts project — there's no compile/build. Before a PR, run:
+This is a docs + templates + scripts project, so there's no compile/build step. All tests are
+stdlib-only:
 
 ```bash
-python -m unittest discover -s tests                       # stdlib only; hook tests need bash
-python automation/python/sync_agent_adapters.py --check     # generated commands are up to date
+python -m unittest discover -s tests                     # portable core + adapters; hook tests need bash
+python automation/python/sync_agent_adapters.py --check   # generated Claude commands are up to date
+python automation/python/smoke_test.py                    # end-to-end, in a temp dir; touches nothing real
+python automation/python/test_e4_doctor.py
+python automation/python/test_e4_pr.py
+python automation/python/test_adr_nudge.py
 ```
-Also run any hook or script you changed manually and confirm the output.
+
+CI runs all of them on Linux and Windows for every push and PR (`.github/workflows/tests.yml`).
+Run them before opening a PR, and add a test when you change a Python tool or hook. For hooks and
+commands, also run the relevant script manually and confirm the output.
