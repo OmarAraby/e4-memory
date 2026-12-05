@@ -107,7 +107,7 @@ class RecallTest(unittest.TestCase):
         hits = self.results(out)
         self.assertEqual(len(hits), 1, out)
         line = DECISIONS.splitlines().index("## ADR-001: Use PostgreSQL for persistence") + 1
-        self.assertIn(f".e4-memory/decisions.md:{line} — ADR-001: Use PostgreSQL", hits[0])
+        self.assertIn(f".e4-memory/decisions.md:{line} - ADR-001: Use PostgreSQL", hits[0])
         self.assertNotIn("ADR-002", out)
 
     def test_templateCommentAndIndexTable_areNotResults(self):
@@ -149,11 +149,11 @@ class RecallTest(unittest.TestCase):
         _, out = self.search("readme")
         self.assertIn("no matches", out)
         _, out = self.search("postgres", kinds=("sessions",))
-        self.assertIn("2026-11-05-120000-main.md:3 — 2026-11-05-120000-main", out)
+        self.assertIn("2026-11-05-120000-main.md:3 - 2026-11-05-120000-main", out)
 
     def test_sessionTitle_isItsTldr(self):
         _, out = self.search("middleware")
-        self.assertIn("— Added the login endpoint with JWT.", out)
+        self.assertIn("- Added the login endpoint with JWT.", out)
 
     def test_inFilter_limitsKinds(self):
         _, out = self.search("jwt", kinds=("tasks",))
@@ -180,7 +180,7 @@ class RecallTest(unittest.TestCase):
         _, out = self.search("needle")
         snippet = [l for l in out.splitlines() if "needle" in l and l.startswith("    ")][0]
         self.assertLess(len(snippet), recall.SNIPPET_WIDTH + 20)
-        self.assertIn("…", snippet)
+        self.assertIn("...", snippet)
 
     def test_crlfAndNonAsciiFiles_work(self):
         write(self.proj, ".e4-memory/tasks/TASK-20261102-100000-cafe.md",
@@ -207,7 +207,7 @@ class RecallTest(unittest.TestCase):
               "# Log\n\n## 2025-01-02 — mango day\nate mango\n\n## 2025-01-01 — other\nnothing\n")
         _, out = self.search("mango")
         self.assertEqual(len(self.results(out)), 1, out)
-        self.assertIn(".e4-memory/session-log.md:3 — 2025-01-02 — mango day", out)
+        self.assertIn(".e4-memory/session-log.md:3 - 2025-01-02 — mango day", out)
 
     def test_noMemoryFolder_isUserError(self):
         with tempfile.TemporaryDirectory() as empty:
@@ -234,6 +234,13 @@ class RecallTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(len(self.results(r.stdout)), 1)
         self.assertIn("[adr]", r.stdout)
+
+    def test_reportDecorations_areAscii(self):
+        _, out = self.search("jwt", limit=1)
+        own = [l for l in out.splitlines() if not l.startswith("    ")]  # snippets quote files
+        own = [l.split(" - ", 1)[0] for l in own]                            # titles quote files
+        for line in own:
+            self.assertTrue(line.isascii(), line)
 
     def test_cli_utf8OutputEvenWithLegacyConsoleEncoding(self):
         env = dict(os.environ, PYTHONIOENCODING="cp1252")

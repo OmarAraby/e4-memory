@@ -268,7 +268,7 @@ def _trim(text: str, q: Query) -> str:
     pos = min((low.find(t) for t in [*q.phrases, *q.terms] if t in low), default=0)
     start = max(0, min(pos - SNIPPET_WIDTH // 3, len(text) - SNIPPET_WIDTH))
     out = text[start:start + SNIPPET_WIDTH]
-    return ("…" if start else "") + out + ("…" if start + SNIPPET_WIDTH < len(text) else "")
+    return ("..." if start else "") + out + ("..." if start + SNIPPET_WIDTH < len(text) else "")
 
 
 def rel(path: Path, root: Path) -> str:
@@ -287,7 +287,7 @@ def search(root: Path, raw_query: str, kinds: tuple[str, ...] = KINDS,
                    '(words, "a phrase", -exclude)')
     mem = memory_dir(root)
     if not mem.is_dir():
-        return 1, f"e4: error: no {mem.name}/ in {root} — run e4-init first."
+        return 1, f"e4: error: no {mem.name}/ in {root}; run e4-init first."
     units = [u for k in kinds for u in COLLECTORS[k](mem)]
     hits = rank(units, q)
     shown = hits[:limit]
@@ -301,15 +301,17 @@ def search(root: Path, raw_query: str, kinds: tuple[str, ...] = KINDS,
         snips = snippets(u, q)
         at = snips[0][0] if snips else u.line
         lines.append(f"\n[{u.kind[:-1] if u.kind != 'adrs' else 'adr'}] {rel(u.path, root)}:{at}"
-                     f" — {_trim(u.title, q)}  (score {score:.1f})")
+                     f" - {_trim(u.title, q)}  (score {score:.1f})")
         lines += [f"    {n}: {s}" for n, s in snips]
     if len(hits) > len(shown):
-        lines.append(f"\n… {len(hits) - len(shown)} more; narrow the query or raise --limit.")
+        lines.append(f"\n... {len(hits) - len(shown)} more; narrow the query or raise --limit.")
     return 0, "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
-    for stream in (sys.stdout, sys.stderr):  # Windows consoles default to a legacy code page
+    # The report's own text is ASCII; snippets quote memory files, which may not be, so stdout is
+    # UTF-8 (the e4.py launcher decodes UTF-8) instead of a Windows console's legacy code page.
+    for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, ValueError):
