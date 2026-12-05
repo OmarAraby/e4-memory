@@ -14,12 +14,14 @@
   .\Ai-Memory.ps1 sync-base
   .\Ai-Memory.ps1 sync-base set-base develop
   .\Ai-Memory.ps1 sync-base install-hook
+  .\Ai-Memory.ps1 help
+  .\Ai-Memory.ps1 help sync-base
 
 .NOTES
   Set $env:AI_VAULT and $env:AI_PROJECTS_ROOT, or edit defaults below.
 #>
 param(
-  [Parameter(Position=0)][string]$Command = "help",
+  [Parameter(Position=0)][string]$Command = "",
   [Parameter(Position=1)][string]$Project,
   [Parameter(Position=2, ValueFromRemainingArguments=$true)][string[]]$Rest
 )
@@ -77,6 +79,12 @@ switch ($Command) {
     python "$PyDir\e4_sync_base.py" @words
     exit $LASTEXITCODE
   }
+  "help" {
+    # The e4 reference (commands, hooks, settings, scripts); a name prints one section of it.
+    $words = @(@($Project) + @($Rest) | Where-Object { $_ })
+    python "$PyDir\e4_help.py" @words
+    exit $LASTEXITCODE
+  }
   default {
     @"
 Ai-Memory.ps1 — memory maintenance
@@ -97,6 +105,8 @@ Commands:
             [--base B] [--strategy merge|rebase] [--autostash]
                     Pull the latest base branch into the current branch (no work lost);
                     install-hook does it after every branch switch
+  help [NAME|all]   The e4 reference: every command, hook, setting and script;
+                    NAME (e.g. sync-base, read_guard) prints its usage and examples
 
 Env:
   AI_VAULT          = $Vault
