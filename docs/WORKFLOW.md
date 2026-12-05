@@ -188,7 +188,7 @@ the generated `active-tasks.md` and status changes, which go through `e4_task.py
 | `e4-new-task` · `/e4:new-task <title> [-- detail]` | `e4_task.py new`; `active-tasks.md` regenerates |
 | "write the PR" / `e4-pr` · `/e4:pr [create]` | `e4_pr.py facts` → description in `.git/e4/PR_BODY.md`; `create` pushes + opens it |
 | "what's next?" | Current task + first next action from the injected summary |
-| "why did we…?" | Search `decisions.md` |
+| "why did we…?" / "did we ever…?" / `e4-recall` · `/e4:recall <keywords>` | `e4_recall.py` keyword search over sessions, ADRs and tasks; read only the matching lines |
 | "status" | Summarize `progress.md` + the task counts |
 
 ## Worked Example

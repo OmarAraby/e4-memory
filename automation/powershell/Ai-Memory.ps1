@@ -9,6 +9,8 @@
   .\Ai-Memory.ps1 sync
   .\Ai-Memory.ps1 doctor C:\code\myapp --fix
   .\Ai-Memory.ps1 migrate C:\code\myapp --dry-run
+  .\Ai-Memory.ps1 recall jwt refresh
+  .\Ai-Memory.ps1 recall --project C:\code\myapp '"refresh token"' '-postgres'
 
 .NOTES
   Set $env:AI_VAULT and $env:AI_PROJECTS_ROOT, or edit defaults below.
@@ -58,6 +60,13 @@ switch ($Command) {
     }
     exit $LASTEXITCODE
   }
+  "recall" {
+    # Search .e4-memory/ of the current folder (or --project PROJ). Every word after `recall` is
+    # passed through; quote -exclude words ('-postgres') so PowerShell doesn't read them as parameters.
+    $words = @(@($Project) + @($Rest) | Where-Object { $_ })
+    python "$PyDir\e4_recall.py" @words
+    exit $LASTEXITCODE
+  }
   default {
     @"
 Ai-Memory.ps1 — memory maintenance
@@ -72,6 +81,8 @@ Commands:
   migrate [PROJ] [--dry-run]
                     Rename legacy .ai-memory/ to .e4-memory/ (no PROJ = all repos
                     under AI_PROJECTS_ROOT)
+  recall [--project PROJ] [--in sessions|adrs|tasks] KEYWORDS
+                    Search past sessions, ADRs and tasks ("a phrase", '-exclude')
 
 Env:
   AI_VAULT          = $Vault
