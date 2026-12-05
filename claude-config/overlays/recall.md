@@ -19,5 +19,5 @@ E4_ARGS
 ```
 
 To narrow or widen it, run `python3 .claude/hooks/e4.py recall --project . --in adrs -- "<keywords>"`
-(`--in sessions|adrs|tasks`, `--limit N`).
+(`--in sessions|digests|adrs|tasks`, `--limit N`).
 <!-- /region:search -->

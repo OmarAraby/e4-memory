@@ -23,6 +23,8 @@ read **no files**. Post the Resume Summary below from that block alone, then sto
    5. `.e4-memory/progress.md`
    6. the **newest** session file
    7. only the index table of `.e4-memory/decisions.md`
+   8. if `.e4-memory/digests/` exists: only the TL;DR and Still open of the newest digest
+      (lexically-last `YYYY-MM.md`). Older sessions are folded into these; never open `archive/`.
    - Newest session: `ls -1 .e4-memory/sessions/[0-9][0-9][0-9][0-9]-*.md` and take the
      lexically-last name (a bare `*.md` glob would wrongly pick `sessions/README.md`).
      If it is an `*-auto.md` breadcrumb or its TL;DR is still `<!-- e4:fill TL;DR -->`, the session

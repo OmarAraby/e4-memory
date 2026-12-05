@@ -14,6 +14,8 @@
   .\Ai-Memory.ps1 sync-base
   .\Ai-Memory.ps1 sync-base set-base develop
   .\Ai-Memory.ps1 sync-base install-hook
+  .\Ai-Memory.ps1 compact
+  .\Ai-Memory.ps1 compact apply --project C:\code\myapp
   .\Ai-Memory.ps1 help
   .\Ai-Memory.ps1 help sync-base
 
@@ -79,6 +81,13 @@ switch ($Command) {
     python "$PyDir\e4_sync_base.py" @words
     exit $LASTEXITCODE
   }
+  "compact" {
+    # Fold old session files of the current folder (or --project PROJ) into monthly digests:
+    # status (default), draft (writes skeletons for /e4:compact to fill), apply (archives the originals).
+    $words = @(@($Project) + @($Rest) | Where-Object { $_ })
+    python "$PyDir\e4_compact.py" @words
+    exit $LASTEXITCODE
+  }
   "help" {
     # The e4 reference (commands, hooks, settings, scripts); a name prints one section of it.
     $words = @(@($Project) + @($Rest) | Where-Object { $_ })
@@ -99,12 +108,15 @@ Commands:
   migrate [PROJ] [--dry-run]
                     Rename legacy .ai-memory/ to .e4-memory/ (no PROJ = all repos
                     under AI_PROJECTS_ROOT)
-  recall [--project PROJ] [--in sessions|adrs|tasks] KEYWORDS
+  recall [--project PROJ] [--in sessions|digests|adrs|tasks] KEYWORDS
                     Search past sessions, ADRs and tasks ("a phrase", '-exclude')
   sync-base [status|set-base BRANCH|install-hook|uninstall-hook] [--project PROJ]
             [--base B] [--strategy merge|rebase] [--autostash]
                     Pull the latest base branch into the current branch (no work lost);
                     install-hook does it after every branch switch
+  compact [status|draft|apply] [--project PROJ] [--keep N] [--month YYYY-MM]
+                    Fold old session files into monthly digests (/e4:compact writes them);
+                    apply archives the originals to archive/sessions/
   help [NAME|all]   The e4 reference: every command, hook, setting and script;
                     NAME (e.g. sync-base, read_guard) prints its usage and examples
 
