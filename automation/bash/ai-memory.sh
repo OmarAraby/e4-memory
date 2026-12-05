@@ -9,6 +9,7 @@
 #   ./ai-memory.sh sync           # rebuild master index across all projects
 #   ./ai-memory.sh doctor [PROJ] [--fix|--force]  # health-check the e4 install
 #   ./ai-memory.sh migrate [PROJ] [--dry-run]     # rename legacy .ai-memory/ to .e4-memory/
+#   ./ai-memory.sh recall [--project PROJ] KEYWORDS # search sessions, ADRs, tasks (PROJ defaults to .)
 #
 # Configure these or set as env vars:
 VAULT="${AI_VAULT:-$HOME/AI-Vault}"
@@ -47,6 +48,9 @@ case "$cmd" in
       python3 "$PYDIR/migrate_memory_dir.py" --projects-root "$PROJECTS_ROOT" "$@"
     fi
     ;;
+  recall)
+    python3 "$PYDIR/e4_recall.py" "$@"
+    ;;
   *)
     cat <<USAGE
 ai-memory.sh — memory maintenance
@@ -61,6 +65,8 @@ Commands:
   migrate [PROJ] [--dry-run]
                     Rename legacy .ai-memory/ to .e4-memory/ (no PROJ = all repos
                     under AI_PROJECTS_ROOT)
+  recall [--project PROJ] [--in sessions|adrs|tasks] KEYWORDS
+                    Search past sessions, ADRs and tasks ("a phrase", -exclude)
 
 Env:
   AI_VAULT=$VAULT

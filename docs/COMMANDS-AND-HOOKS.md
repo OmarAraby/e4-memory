@@ -45,8 +45,8 @@ A command is just a markdown file. **The filename becomes the command name**, an
 - `model:` — the model for the rest of that turn: an alias (`sonnet`, `haiku`, `opus`), a full model ID, or `inherit`.
 
 **Which model each e4 command uses.** The bookkeeping now happens in scripts, so the commands pin
-cheaper models: `/e4:end-session`, `/e4:resume` and `/e4:pr` → `sonnet` (they summarise), `/e4:new-task` and
-`/e4:init` → `haiku` (mechanical). The pin lasts only for that turn; your next prompt is back on the
+cheaper models: `/e4:end-session`, `/e4:resume` and `/e4:pr` → `sonnet` (they summarise), `/e4:new-task`,
+`/e4:recall` and `/e4:init` → `haiku` (mechanical). The pin lasts only for that turn; your next prompt is back on the
 session model. To override:
 - per command: edit its `model:` line — another alias, a full ID such as `claude-opus-5-5`, or
   `inherit` to always use the session model;
@@ -81,8 +81,8 @@ Claude Code (checked on 2.1.312) shape how that block is written — keep them i
 
 `/e4:init` installs `e4.py` with the other hook files. If a command fails with "Shell command failed",
 the project is missing `.claude/hooks/e4.py` — run `/e4:init` (it only adds missing files).
-`/e4:init` never overwrites an existing `e4.py`, so a project set up before `/e4:pr` existed answers
-`e4: error: usage: e4.py <task|session|status>`. Update it with
+`/e4:init` never overwrites an existing `e4.py`, so a project set up before `/e4:pr` or `/e4:recall` existed answers
+`e4: error: usage: e4.py <task|session|status...>` without the new name. Update it with
 `python automation/python/e4_doctor.py --project <repo> --fix` (it replaces hooks that are an older
 version of the repo's) or copy `claude-config/.claude/hooks/e4.py` over it.
 
@@ -175,6 +175,8 @@ cp -r ai-memory-system/claude-config/.claude/commands/e4  ~/.claude/commands/e4
 **`/e4:new-task <title> [-- detail]`** — `e4_task.py` allocates a timestamp-based ID (`TASK-<YYYYMMDD-HHMMSS>-<slug>`, never a sequential counter, so parallel branches can't collide), writes the task file, and regenerates `active-tasks.md` — no model tokens. The model only turns optional ` -- detail` into acceptance criteria. Status changes go through `e4_task.py set-status <id> <status> [--note]`, which also logs a dated checkpoint line.
 
 **`/e4:pr [create] [note]`** — writes the pull-request description from git and memory. `e4_pr.py facts` collects everything mechanical: the base branch (`origin/HEAD`, then `main`/`master`), commits since the branch point (trailers stripped), the size with generated files (lockfiles, migrations, snapshots) excluded and flagged if over the ~400-line guideline, files grouped by kind, ADRs added to `decisions.md`, `BREAKING` markers, tasks referenced by branch name, commits or session files (with their acceptance criteria), the TL;DR and `test_status` of session files on the branch, uncommitted changes, push state and any existing PR. The model writes only What / Why / Testing / Docs (plus Size, Breaking changes and Tasks when they apply) to `.git/e4/PR_BODY.md`, never invents test results, and flags gaps such as code without test changes. By default it only **drafts** and shows the text; `/e4:pr create` pushes the branch if needed and runs `gh pr create`, or `gh pr edit` when an open PR already exists. It never force-pushes or merges. Works in repos without `.e4-memory/` (memory sections are omitted).
+
+**`/e4:recall <keywords>`** — searches memory instead of loading it. `e4_recall.py` splits `.e4-memory/` (or a legacy `.ai-memory/`) into one unit per session file, per `## ADR-…` section of `decisions.md`, per task file and per entry of a legacy `session-log.md`, ranks them (BM25-style term weighting, a bonus for hits in the TL;DR / ADR title / task title and for matching every term, newest first on ties) and prints the top 8 with `path:line` and their two best lines. A word also matches longer words it starts (`auth` → `authentication`); `"exact phrase"` must appear, `-word` drops results containing it; `--in sessions|adrs|tasks` and `--limit N` narrow it. YAML front matter is not searched, so `status:` or `id:` keys don't match every file. The model answers from the snippets and opens at most three results around the reported line. Read-only; never writes to memory.
 
 **`session_start.sh`** (hook) — every session, regenerates `active-tasks.md` from `tasks/*.md`, then prints a compact resume (~250 tokens on a typical project): Phase/Health/task counts (≤4 lines), the current task (≤5 lines), and only the **TL;DR + Next actions** of the newest *saved* session. This output **is** the resume — the contract tells Claude to open individual memory files only when the task needs them. If the newest session is an auto-breadcrumb or an unfilled draft, it adds one line saying so; Claude backfills it only if you ask (no unprompted git archaeology).
 

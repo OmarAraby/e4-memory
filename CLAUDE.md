@@ -10,7 +10,7 @@ This is a **docs + templates + automation-scripts** project, not a compiled appl
 
 ## Agent-agnostic layout (portable core + adapters)
 
-See `docs/architecture/agent-agnostic-architecture.md`. The per-project contract is `project-template/AGENTS.md` (agent-neutral, kept short because it is loaded every turn); `project-template/CLAUDE.md` only `@AGENTS.md`-imports it and adds Claude specifics. Workflow logic lives once in `agents-config/.agents/skills/e4-*/SKILL.md` (read natively by Copilot and Cursor); the Claude `/e4:*` commands in `claude-config/.claude/commands/e4/` are **generated** from skill + `claude-config/overlays/<name>.md` — never hand-edit them, edit the source and run `sync_agent_adapters.py`. Bookkeeping (task IDs/status, session-file drafts, PR facts) is done by `e4_task.py`, `e4_session.py` and `e4_pr.py`, never by the model; every agent calls the same scripts (Claude through the `.claude/hooks/e4.py` launcher).
+See `docs/architecture/agent-agnostic-architecture.md`. The per-project contract is `project-template/AGENTS.md` (agent-neutral, kept short because it is loaded every turn); `project-template/CLAUDE.md` only `@AGENTS.md`-imports it and adds Claude specifics. Workflow logic lives once in `agents-config/.agents/skills/e4-*/SKILL.md` (read natively by Copilot and Cursor); the Claude `/e4:*` commands in `claude-config/.claude/commands/e4/` are **generated** from skill + `claude-config/overlays/<name>.md` — never hand-edit them, edit the source and run `sync_agent_adapters.py`. Bookkeeping (task IDs/status, session-file drafts, PR facts, memory search) is done by `e4_task.py`, `e4_session.py`, `e4_pr.py` and `e4_recall.py`, never by the model; every agent calls the same scripts (Claude through the `.claude/hooks/e4.py` launcher).
 
 ## The two-layer memory model (the core architecture)
 
@@ -25,7 +25,7 @@ The vault `Projects/` notes are **indexes/dashboards** that link into each repo'
 
 The system deliberately divides work between two mechanisms — see `docs/COMMANDS-AND-HOOKS.md`:
 
-- **Slash commands** (`claude-config/.claude/commands/e4/*.md`, namespaced `e4:`) produce *content* that needs model intelligence: `/e4:init [name]`, `/e4:end-session [note]` (the workhorse — pulls live `git status`/`diff`/`log`, then writes a **new** structured file to `.e4-memory/sessions/` and updates `progress.md`/`tasks/`/`decisions.md`), `/e4:resume`, `/e4:new-task <title>`, `/e4:pr [create]` (PR description from `e4_pr.py facts` + memory; drafts unless `create`).
+- **Slash commands** (`claude-config/.claude/commands/e4/*.md`, namespaced `e4:`) produce *content* that needs model intelligence: `/e4:init [name]`, `/e4:end-session [note]` (the workhorse — pulls live `git status`/`diff`/`log`, then writes a **new** structured file to `.e4-memory/sessions/` and updates `progress.md`/`tasks/`/`decisions.md`), `/e4:resume`, `/e4:new-task <title>`, `/e4:pr [create]` (PR description from `e4_pr.py facts` + memory; drafts unless `create`), `/e4:recall <keywords>` (ranked keyword search over sessions/ADRs/tasks via `e4_recall.py`, so the agent reads only what matches).
 - **Hooks** (`claude-config/.claude/settings.json` → `.claude/hooks/*.sh`) provide *mechanical guarantees* that must not depend on the model: `SessionStart` auto-injects memory into context (its stdout is the load mechanism); `SessionEnd` leaves a breadcrumb file in `sessions/` if `/e4:end-session` was skipped, then backgrounds archiving + daily roll-up; `Stop` optionally nudges to run `/e4:end-session`. A `PreToolUse` guard (`guard-destructive-git.py`) blocks destructive git commands and secret commits.
 
 A `SessionEnd` hook **cannot** make the model write a summary (the session is ending) — that is exactly why the intelligent summary is a command and the load/backstop is a hook. Hooks must finish within their `timeout` or you get `Hook cancelled`; push slow work into a backgrounded subshell that returns immediately.
@@ -66,6 +66,9 @@ python3 migrate_memory_dir.py --project <project-root> [--dry-run]   # or --proj
 
 # Health-check the install: hook wiring/drift, settings JSON, CRLF hooks, LSP binaries (read-only)
 python3 e4_doctor.py [--project <project-root>] [--fix | --force]
+
+# Keyword search over a project's sessions, ADRs and tasks (read-only; used by /e4:recall)
+python3 e4_recall.py [--project <project-root>] [--in sessions|adrs|tasks] [--limit N] <keywords> ["phrase"] [-exclude]
 ```
 
 Wrappers delegate to the Python tools. **Windows (this environment) — use PowerShell:**
@@ -78,6 +81,7 @@ Wrappers delegate to the Python tools. **Windows (this environment) — use Powe
 .\automation\powershell\Ai-Memory.ps1 sync
 .\automation\powershell\Ai-Memory.ps1 doctor [<project-root>] [--fix]
 .\automation\powershell\Ai-Memory.ps1 migrate [<project-root>] [--dry-run]
+.\automation\powershell\Ai-Memory.ps1 recall [--project <project-root>] <keywords>
 ```
 
 The wrappers read `AI_VAULT`, `AI_MEMORY_PYDIR`, and `AI_PROJECTS_ROOT` from the environment; set these or edit the script defaults before running.

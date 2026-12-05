@@ -13,7 +13,8 @@ wins on conflict. Workflows are the `e4-*` skills in `.agents/skills/`; scripts 
 - An injected e4 memory summary **is** the resume; don't re-read memory to rebuild it. Without one,
   run `e4-resume`: it reads `.e4-memory/onboarding.md`, `.e4-memory/context.md`,
   `.e4-memory/architecture.md`, `.e4-memory/active-tasks.md`, `.e4-memory/progress.md`, the newest
-  `sessions/` file and the `decisions.md` index. Otherwise open a file only when the task needs it.
+  `sessions/` file and the `decisions.md` index. Otherwise open a file only when the task needs it;
+  find past work or decisions with `e4-recall <keywords>`, not by reading every file.
 - Last session only auto-recorded → mention it; backfill only if asked. No `.e4-memory/` → offer `e4-init`.
 
 ## 2. Before changes
