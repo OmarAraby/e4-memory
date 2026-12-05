@@ -31,7 +31,7 @@ class AdrNudgeTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.repo = Path(self.tmp.name) / "repo"
         git(Path(self.tmp.name), "init", "-q", "-b", "main", str(self.repo))
-        self.write(".ai-memory/decisions.md", "# Decisions\n")
+        self.write(".e4-memory/decisions.md", "# Decisions\n")
         self.write("package.json", PACKAGE_JSON)
         self.write("src/Api/Api.csproj", CSPROJ)
         self.write("go.mod", GO_MOD)
@@ -102,7 +102,7 @@ class AdrNudgeTest(unittest.TestCase):
     def test_decisions_md_changed_is_silent(self):
         self.write("package.json", PACKAGE_JSON.replace('"express": "^4.18.0"',
                                                         '"express": "^4.18.0",\n    "redis": "^4.6.0"'))
-        self.write(".ai-memory/decisions.md", "# Decisions\n\n## ADR-1: Use Redis\n")
+        self.write(".e4-memory/decisions.md", "# Decisions\n\n## ADR-1: Use Redis\n")
         self.assertEqual(self.run_hook(), "")
 
     def test_each_dependency_nudges_once_per_session(self):
@@ -122,9 +122,9 @@ class AdrNudgeTest(unittest.TestCase):
                                         "stop_hook_active": True}), "")
         self.assertEqual(self.run_hook(env={"E4_ADR_NUDGE": "off"}), "")
         self.assertEqual(self.run_hook("not json"), "")
-        git(self.repo, "rm", "-q", "-r", "--cached", ".ai-memory")
-        (self.repo / ".ai-memory" / "decisions.md").unlink()
-        (self.repo / ".ai-memory").rmdir()
+        git(self.repo, "rm", "-q", "-r", "--cached", ".e4-memory")
+        (self.repo / ".e4-memory" / "decisions.md").unlink()
+        (self.repo / ".e4-memory").rmdir()
         self.assertEqual(self.run_hook(), "")
 
     def test_config_keys_are_not_packages(self):

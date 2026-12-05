@@ -7,7 +7,7 @@
 #
 # sessions/ deliberately needs NO union merge: one file per session means two branches never write
 # the same file. active-tasks.md is gitignored (generated from tasks/*.md).
-.ai-memory/decisions.md   merge=union
+.e4-memory/decisions.md   merge=union
 
 # Legacy: only for repos created before the per-session redesign, which still have this file.
-.ai-memory/session-log.md merge=union
+.e4-memory/session-log.md merge=union

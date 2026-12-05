@@ -1,6 +1,6 @@
 ---
 # e4 — forged by Omar Araby & contributors
-description: "[e4] Scaffold .ai-memory/ and CLAUDE.md for this project"
+description: "[e4] Scaffold .e4-memory/ and CLAUDE.md for this project"
 argument-hint: [project name (optional)]
 allowed-tools: Bash(python3:*), Bash(python:*), Bash(ls:*), Bash(test:*), Bash(cat:*), Bash(mkdir:*), Bash(cp:*), Read, Write, Edit
 model: haiku
@@ -14,9 +14,12 @@ Project name: "$ARGUMENTS" (if empty, use the current folder name).
 
 ## Step 1 — Detect what's already installed
 This workflow is a **top-up**: install only what is MISSING, never overwrite what exists. Check
-independently for each piece — `.ai-memory/`, `./.agents/skills/e4-*`, `AGENTS.md` (and its memory
+independently for each piece — `.e4-memory/`, `./.agents/skills/e4-*`, `AGENTS.md` (and its memory
 section), `.gitattributes`, `.gitignore`, every hook file listed in step 7a under `./.claude/hooks/`, hooks in `./.claude/settings.json`, `CLAUDE.md` (and its `@AGENTS.md` import line) — and decide per piece:
-- If `.ai-memory/` exists → SKIP Step 2 (do not touch existing memory), but CONTINUE to the remaining steps to add any missing pieces.
+- If only the legacy `.ai-memory/` folder exists (pre-rename e4) → do NOT create `.e4-memory/`. Tell the user to
+  rename it first with `python "<scripts dir>/migrate_memory_dir.py" --project .` (it uses `git mv` and updates
+  AGENTS.md, CLAUDE.md, .gitignore and .gitattributes), then re-run this workflow, and stop.
+- If `.e4-memory/` exists → SKIP Step 2 (do not touch existing memory), but CONTINUE to the remaining steps to add any missing pieces.
 - If ALL pieces already exist → report that the project is fully set up and stop.
 - Reinitialize memory from scratch ONLY if the user explicitly asks.
 
@@ -25,7 +28,7 @@ Resolve these two locations once, before Step 2 (quote them in commands — they
   If that folder doesn't exist, use `./scripts/` instead.
 - **`<scripts dir>`** = !`python3 -c "import os; print(os.environ.get('AI_MEMORY_PYDIR') or os.path.join(os.environ.get('AI_VAULT') or os.path.expanduser('~/AI-Vault'), 'automation', 'python'))"`.
 
-## Step 2 — Scaffold the structure (only if `.ai-memory/` is missing)
+## Step 2 — Scaffold the structure (only if `.e4-memory/` is missing)
 Prefer the bundled initializer if available; otherwise create files yourself.
 
 Look for the init script in these locations (first match wins):
@@ -38,7 +41,7 @@ If found, run it (try `python3`, fall back to `python` on Windows):
 python3 <path> . --name "<project name>"
 ```
 
-If NOT found, create the structure yourself. Create `.ai-memory/` with these files, each with YAML front-matter (`tags`, `type`, `updated: <today>`):
+If NOT found, create the structure yourself. Create `.e4-memory/` with these files, each with YAML front-matter (`tags`, `type`, `updated: <today>`):
 - `onboarding.md` — entry point: what the project is, read order, golden rules, env setup, how to run tests
 - `context.md` — purpose, goals, scope, constraints, domain glossary
 - `architecture.md` — system overview, tech stack table, components, data model, design principles
@@ -66,9 +69,9 @@ Ensure `./.gitattributes` contains these lines — **create it if missing; if it
 append only the lines not already present** (don't duplicate or reorder existing entries):
 ```
 *.sh text eol=lf
-.ai-memory/decisions.md   merge=union
+.e4-memory/decisions.md   merge=union
 # legacy pre-Tier-2 repos only (git does not allow comments at the end of a line)
-.ai-memory/session-log.md merge=union
+.e4-memory/session-log.md merge=union
 ```
 `merge=union` is a built-in git driver — no `.git/config` setup needed; the committed
 `.gitattributes` carries it to every clone. It covers only the append-only files; `progress.md`
@@ -79,25 +82,25 @@ holds stable fields (rare conflicts) and `active-tasks.md` is gitignored (next s
 so it must NOT be committed — otherwise two branches regenerate different content and conflict.
 Ensure `./.gitignore` contains this line (create the file if missing; append only if not already present):
 ```
-.ai-memory/active-tasks.md
+.e4-memory/active-tasks.md
 ```
 If the repo already tracks `active-tasks.md` from before, untrack it once (keeps the file on disk):
-`git rm --cached .ai-memory/active-tasks.md`.
+`git rm --cached .e4-memory/active-tasks.md`.
 
 ## Step 6 — Install AGENTS.md (the agent-neutral operating contract)
 If `AGENTS.md` does not exist at the project root, create it from `<e4 vault>/project-template/AGENTS.md`,
 or write the standard one with: session-start protocol, before-changes checks, memory-update rules,
 task-tracking rules, session-summary rules, coding rules.
 
-If `AGENTS.md` already exists, do NOT clobber it — instead append a short `## Persistent Memory (.ai-memory)`
-section pointing at `.ai-memory/` and the read order, only if such a section isn't already present.
+If `AGENTS.md` already exists, do NOT clobber it — instead append a short `## Persistent Memory (.e4-memory)`
+section pointing at `.e4-memory/` and the read order, only if such a section isn't already present.
 
 ## Step 7 — Agent-specific integration
 ### 7a — Install the auto-load hooks (PER-PROJECT)
 The hooks give this repo mechanical guarantees that don't depend on the model: **SessionStart**
 auto-loads memory into context, **SessionEnd** leaves a breadcrumb + refreshes maintenance, **Stop**
 nudges to run `/e4:end-session`. Install them **into this project only** — never globally
-(a global hook would fire in every repo you open, including ones with no `.ai-memory/`).
+(a global hook would fire in every repo you open, including ones with no `.e4-memory/`).
 
 Find the hook source (first match wins):
 - `<e4 vault>/claude-config/.claude/`
@@ -131,10 +134,10 @@ contract is not in your context, read `AGENTS.md` at the repository root before 
 
 If `CLAUDE.md` already exists, do NOT clobber it. Decide by the **import line**, not by the heading:
 - If it already contains a line that is exactly `@AGENTS.md` → leave it alone.
-- Else if it has a `## Persistent Memory (.ai-memory)` section (written by an older `/e4:init`) →
+- Else if it has a `## Persistent Memory (.e4-memory)` section (written by an older `/e4:init`) →
   add the line `@AGENTS.md` at the end of that section; change nothing else.
-- Else → append a short `## Persistent Memory (.ai-memory)` section containing the line `@AGENTS.md`
-  (plus one sentence pointing at `.ai-memory/` and the read order).
+- Else → append a short `## Persistent Memory (.e4-memory)` section containing the line `@AGENTS.md`
+  (plus one sentence pointing at `.e4-memory/` and the read order).
 
 If the project's `AGENTS.md` existed before this run (user-owned), tell the user the import makes Claude
 Code follow its rules too.
@@ -147,7 +150,7 @@ Print a short confirmation:
 - note that the SessionStart auto-load hook takes effect on the **next** session (reopen the project)
 - the read order
 - remind the user to fill in `context.md` and `architecture.md`
-- suggest committing `.ai-memory/`, `.agents/`, `AGENTS.md`, `.claude/`, `CLAUDE.md`, and `.gitattributes` to git (the `.gitattributes` pins `*.sh` to LF for Windows hooks and union-merges the append-only memory files to avoid cross-branch conflicts)
+- suggest committing `.e4-memory/`, `.agents/`, `AGENTS.md`, `.claude/`, `CLAUDE.md`, and `.gitattributes` to git (the `.gitattributes` pins `*.sh` to LF for Windows hooks and union-merges the append-only memory files to avoid cross-branch conflicts)
 
 Do not start coding work. This workflow only sets up memory.
 

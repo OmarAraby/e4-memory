@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# init_project_memory.sh — Scaffold .ai-memory/ + CLAUDE.md stub for a project.
+# init_project_memory.sh — Scaffold .e4-memory/ + CLAUDE.md stub for a project.
 #
 # Usage:
 #   ./init_project_memory.sh [PROJECT_DIR] [PROJECT_NAME]
@@ -14,7 +14,12 @@ PROJECT_DIR="${1:-.}"
 PROJECT_NAME="${2:-$(basename "$(cd "$PROJECT_DIR" && pwd)")}"
 FORCE="${FORCE:-0}"
 TODAY="$(date +%F)"
-MEM="$PROJECT_DIR/.ai-memory"
+MEM="$PROJECT_DIR/.e4-memory"
+if [[ -d "$PROJECT_DIR/.ai-memory" && ! -d "$MEM" ]]; then
+  echo "error: $PROJECT_DIR has legacy memory in .ai-memory/. Rename it first:" >&2
+  echo "  python3 \"$(dirname "${BASH_SOURCE[0]}")/../python/migrate_memory_dir.py\" --project \"$PROJECT_DIR\"" >&2
+  exit 1
+fi
 
 write() {
   # write <path> <<<content via stdin>
@@ -172,7 +177,7 @@ branch: init
 ---
 ## Session — $TODAY
 **TL;DR**: Initialized project memory. Session history lives in sessions/, one file per session.
-**Did**: Created .ai-memory structure.
+**Did**: Created .e4-memory structure.
 **Decisions**: None.
 **Next actions**:
 1. Fill in context.md
@@ -203,7 +208,7 @@ write "$MEM/README.md" <<EOF
 tags: [project, memory, index]
 ---
 
-# .ai-memory — Project Memory
+# .e4-memory — Project Memory
 
 Read order: onboarding → context → architecture → active-tasks → progress → decisions → sessions/ (newest)
 

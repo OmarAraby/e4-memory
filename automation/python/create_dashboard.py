@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 create_dashboard.py — Generate an Obsidian project dashboard note and refresh the
-global Projects index, linking each project's .ai-memory to the vault.
+global Projects index, linking each project's .e4-memory to the vault.
 
 Does two jobs:
   1. For a given project, writes <vault>/Projects/<project>.md  (index + dashboard)
@@ -17,7 +17,11 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from e4_memdir import find_memory_dirs, memory_dir  # noqa: E402  (sibling module)
 
 TODAY = dt.date.today().isoformat()
 
@@ -37,7 +41,8 @@ def read_progress_meta(mem: Path) -> dict[str, str]:
 
 
 def project_dashboard(name: str, project_path: Path, meta: dict) -> str:
-    rel = project_path / ".ai-memory"
+    rel = memory_dir(project_path)  # legacy .ai-memory/ until the repo is migrated
+    md = rel.name
     return f"""---
 tags: [project, dashboard]
 type: project-index
@@ -53,13 +58,13 @@ updated: {TODAY}
 **Updated**: {TODAY}
 
 ## Memory Files
-- [[{name}/.ai-memory/onboarding|Onboarding]]
-- [[{name}/.ai-memory/context|Context]]
-- [[{name}/.ai-memory/architecture|Architecture]]
-- [[{name}/.ai-memory/progress|Progress]]
-- [[{name}/.ai-memory/decisions|Decisions]]
-- [[{name}/.ai-memory/active-tasks|Active Tasks]]
-- [[{name}/.ai-memory/sessions/README|Session History]]
+- [[{name}/{md}/onboarding|Onboarding]]
+- [[{name}/{md}/context|Context]]
+- [[{name}/{md}/architecture|Architecture]]
+- [[{name}/{md}/progress|Progress]]
+- [[{name}/{md}/decisions|Decisions]]
+- [[{name}/{md}/active-tasks|Active Tasks]]
+- [[{name}/{md}/sessions/README|Session History]]
 
 ## Open Tasks (Dataview)
 ```dataview
@@ -85,7 +90,7 @@ LIMIT 5
 
 def rebuild_index(vault: Path, projects_root: Path) -> str:
     rows = []
-    for memdir in list(projects_root.glob("*/.ai-memory")) + list(projects_root.glob("*/*/.ai-memory")):
+    for memdir in find_memory_dirs(projects_root):
         name = memdir.parent.name
         meta = read_progress_meta(memdir)
         rows.append(f"| [[{name}]] | {meta['phase']} | {meta['health']} | {meta['completion']} |")
@@ -128,7 +133,7 @@ def main() -> int:
 
     if args.project:
         p = Path(args.project).expanduser().resolve()
-        meta = read_progress_meta(p / ".ai-memory")
+        meta = read_progress_meta(memory_dir(p))
         out = proj_dir / f"{p.name}.md"
         out.write_text(project_dashboard(p.name, p, meta), encoding="utf-8")
         print(f"Wrote project dashboard: {out}")

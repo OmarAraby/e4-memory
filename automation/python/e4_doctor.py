@@ -205,8 +205,18 @@ class Doctor:
     def check_project_memory(self) -> None:
         uses_e4 = any(scope != "user" and "session_start" in cmd
                       for scope, _, _, _, cmd in self.iter_hook_commands())
-        if uses_e4 and not (self.project / ".ai-memory").is_dir():
-            self.add(WARN, "project", f"{self.short(self.project)} wires e4 hooks but has no .ai-memory/ — "
+        new, legacy = self.project / ".e4-memory", self.project / ".ai-memory"
+        if legacy.is_dir():
+            if new.is_dir():
+                self.add(WARN, "project", f"{self.short(self.project)} has both .e4-memory/ and legacy "
+                                          ".ai-memory/ — merge .ai-memory/ into .e4-memory/ by hand, "
+                                          "then delete it")
+            else:
+                self.add(WARN, "project", f"{self.short(self.project)} still uses legacy .ai-memory/ — "
+                                          "rename it with `python migrate_memory_dir.py --project "
+                                          f"{self.project}` (or `Ai-Memory.ps1 migrate`)")
+        elif uses_e4 and not new.is_dir():
+            self.add(WARN, "project", f"{self.short(self.project)} wires e4 hooks but has no .e4-memory/ — "
                                       "run /e4:init")
 
     # --- helpers ------------------------------------------------------------------------------

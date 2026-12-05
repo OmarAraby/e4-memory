@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-init_project_memory.py — Scaffold a .ai-memory/ structure + CLAUDE.md in a project.
+init_project_memory.py — Scaffold a .e4-memory/ structure + CLAUDE.md in a project.
 
 Usage:
     python init_project_memory.py /path/to/project --name "My Project"
@@ -10,7 +10,7 @@ Usage:
 
 Idempotent: won't overwrite existing files unless --force is passed.
 
-Tier-2: session history is one file per session under .ai-memory/sessions/
+Tier-2: session history is one file per session under .e4-memory/sessions/
 (never a single shared file), so branches never conflict on memory.
 """
 from __future__ import annotations
@@ -167,7 +167,7 @@ updated: {today}
 tags: [project, memory, index]
 ---
 
-# .ai-memory — Project Memory
+# .e4-memory — Project Memory
 
 Persistent brain for this project. Read order:
 onboarding → context → architecture → active-tasks → progress → decisions → sessions/ (newest)
@@ -186,9 +186,9 @@ date: {today}
 ---
 ## Session — {today}
 **TL;DR**: Initialized project memory (e4).
-**Did**: Scaffolded .ai-memory/. Session history lives in sessions/ (one file per session).
+**Did**: Scaffolded .e4-memory/. Session history lives in sessions/ (one file per session).
 **Decisions**: None.
-**Files changed**: .ai-memory/*
+**Files changed**: .e4-memory/*
 **State**: Scaffolding complete.
 **Blockers**: None.
 **Next actions**:
@@ -210,13 +210,13 @@ CLAUDE_MD = """# CLAUDE.md
 > Operating contract for Claude Code on this project (e4 persistent memory). Loaded every turn, so
 > it stays short. Full rules and rationale: `~/AI-Vault/docs/WORKFLOW.md` (Rule Sets A–E + Standing Rules).
 
-You are a senior engineer on this project. Memory lives in `.ai-memory/` (committed; never put
-secrets in it). Standards: `~/AI-Vault/User/coding-standards.md`; `.ai-memory/onboarding.md` wins on conflict.
+You are a senior engineer on this project. Memory lives in `.e4-memory/` (committed; never put
+secrets in it). Standards: `~/AI-Vault/User/coding-standards.md`; `.e4-memory/onboarding.md` wins on conflict.
 
 ## A — Start
 - The SessionStart summary **is** the resume. Don't re-read memory to rebuild it; open a
-  `.ai-memory/` file only when the current task needs it. No summary, or a full resume asked → `/e4:resume`.
-- Last session only auto-recorded → mention it; backfill only if asked. No `.ai-memory/` → offer `/e4:init`.
+  `.e4-memory/` file only when the current task needs it. No summary, or a full resume asked → `/e4:resume`.
+- Last session only auto-recorded → mention it; backfill only if asked. No `.e4-memory/` → offer `/e4:init`.
 
 ## B — Before changes
 - Restate the task. Check `decisions.md` before architectural changes; never silently contradict an
@@ -246,11 +246,11 @@ secrets in it). Standards: `~/AI-Vault/User/coding-standards.md`; `.ai-memory/on
 AGENTS_MD_FALLBACK = """# AGENTS.md
 
 > Operating instructions for any AI coding agent on this project (e4 persistent memory).
-> At session start, read `.ai-memory/` in this order:
+> At session start, read `.e4-memory/` in this order:
 > onboarding -> context -> architecture -> active-tasks -> progress -> sessions/ (newest) -> decisions,
 > then post a Resume Summary. Never hand-edit `active-tasks.md` (generated from `tasks/*.md`) or an
 > existing `sessions/` file. After significant work, update progress.md, the relevant tasks/ file,
-> decisions.md (if needed), and write a new file in `.ai-memory/sessions/` for the session.
+> decisions.md (if needed), and write a new file in `.e4-memory/sessions/` for the session.
 >
 > (Replace this stub with project-template/AGENTS.md from the e4 repo for the complete rules.)
 """
@@ -298,7 +298,7 @@ def write(path: Path, content: str, force: bool) -> str:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Initialize .ai-memory for a project")
+    ap = argparse.ArgumentParser(description="Initialize .e4-memory for a project")
     ap.add_argument("project", nargs="?", default=".", help="Project root path")
     ap.add_argument("--name", help="Project name (default: folder name)")
     ap.add_argument("--force", action="store_true", help="Overwrite existing files")
@@ -317,7 +317,13 @@ def main() -> int:
         return 1
     name = args.name or root.name
 
-    mem = root / ".ai-memory"
+    mem = root / ".e4-memory"
+    legacy = root / ".ai-memory"
+    if legacy.is_dir() and not mem.is_dir():
+        print(f"error: {root} already has legacy memory in .ai-memory/. Rename it first with "
+              f"`python migrate_memory_dir.py --project {root}`, then re-run init to top up.",
+              file=sys.stderr)
+        return 1
     print(f"Initializing memory for '{name}' at {mem}\n")
 
     for fname, tmpl in FILES.items():

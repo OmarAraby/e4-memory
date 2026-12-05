@@ -3,14 +3,14 @@
 e4_pr.py — Collect the facts /e4:pr needs to write a pull-request description, so the model only
 writes the judgment parts (what / why) instead of re-deriving git history.
 
-Owns: reading git and .ai-memory/ (read-only) and printing a facts sheet. Must NOT write the PR
+Owns: reading git and .e4-memory/ (read-only) and printing a facts sheet. Must NOT write the PR
 text, push, or call `gh pr create` — the command does that, and only when the user asked to.
 
 Usage:
     python3 e4_pr.py facts [--project PATH] [--base BRANCH] [--note TEXT]
 
 A note starting with the word `create` sets "Mode: create"; the rest of the note is free text.
-Works in any git repo; without .ai-memory/ the task and session sections are omitted.
+Works in any git repo; without .e4-memory/ the task and session sections are omitted.
 """
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from e4_session import current_branch, git  # noqa: E402  # pyright: ignore[reportMissingImports]
 from generate_status import parse_task  # noqa: E402  # pyright: ignore[reportMissingImports]
+from e4_memdir import memory_dir  # noqa: E402  # pyright: ignore[reportMissingImports]
 
 SIZE_LIMIT = 400  # coding-standards: PRs under ~400 changed lines, generated files excluded
 MAX_COMMITS = 30
@@ -34,10 +35,10 @@ TASK_ID = re.compile(r"TASK-\d{8}-\d{6}(?:-[a-z0-9]+(?:-[a-z0-9]+)*)?")
 BREAKING = re.compile(r"^\w+(?:\([^)]*\))?!:|BREAKING[ -]CHANGE|^BREAKING:", re.MULTILINE)
 GENERATED = ["*.lock", "package-lock.json", "pnpm-lock.yaml", "go.sum", "poetry.lock", "*.min.js",
              "*.min.css", "*.Designer.cs", "*/Migrations/*", "*.snap", "*.g.cs",
-             ".ai-memory/active-tasks.md", "*/sqlc/*", "*_gen.go", "*.pb.go"]
+             ".e4-memory/active-tasks.md", ".ai-memory/active-tasks.md", "*/sqlc/*", "*_gen.go", "*.pb.go"]
 GROUPS = [("tests", re.compile(r"(^|/)(tests?|spec|__tests__)/|(_test|\.test|\.spec|Tests?)\.\w+$|"
                                r"(^|/)test_[^/]+$", re.IGNORECASE)),
-          ("memory", re.compile(r"^\.ai-memory/")),
+          ("memory", re.compile(r"^\.(e4|ai)-memory/")),
           ("code", re.compile(r"\.(py|sh|ps1|cs|ts|tsx|js|jsx|go|java|kt|rs|rb|php|sql|c|cpp|h)$", re.IGNORECASE)),
           ("docs", re.compile(r"\.md$|^docs/", re.IGNORECASE)),
           # Dotfiles (.gitignore, .editorconfig), not every file under a dot-directory like .claude/.
@@ -204,24 +205,25 @@ def cmd_facts(root: Path, base_arg: str, note: str) -> int:
     breaking = [f"{sha} {subject}" for sha, subject, body in log if BREAKING.search(f"{subject}\n{body}")]
     out += ["", "## Breaking changes", *([f"- {b}" for b in breaking] or ["None marked in commits."])]
 
-    mem = root / ".ai-memory"
+    mem = memory_dir(root)  # .e4-memory/, or legacy .ai-memory/ in a repo not yet migrated
+    md = mem.name
     if mem.is_dir():
-        adr_diff = git(root, "diff", f"{base}...HEAD", "--", ".ai-memory/decisions.md")
+        adr_diff = git(root, "diff", f"{base}...HEAD", "--", f"{md}/decisions.md")
         adrs = [m.group(1).strip() for m in re.finditer(r"^\+#+\s*(ADR-\d+.*)$", adr_diff, re.MULTILINE)]
         out += ["", "## ADRs added on this branch", *([f"- {a}" for a in adrs] or ["None."])]
 
         text_for_ids = "\n".join([branch, note] + [f"{s}\n{b}" for _, s, b in log])
-        session_paths = sorted(p for p in changed if p.startswith(".ai-memory/sessions/") and p.endswith(".md"))
+        session_paths = sorted(p for p in changed if p.startswith(f"{md}/sessions/") and p.endswith(".md"))
         sessions = [(p, (root / p).read_text(encoding="utf-8", errors="replace"))
                     for p in session_paths[-MAX_SESSIONS:] if (root / p).is_file()]
         text_for_ids += "\n".join(t for _, t in sessions)
-        task_files = {p for p in changed if p.startswith(".ai-memory/tasks/") and p.endswith(".md")}
+        task_files = {p for p in changed if p.startswith(f"{md}/tasks/") and p.endswith(".md")}
         ids = sorted(set(TASK_ID.findall(text_for_ids)))
         tasks_dir = mem / "tasks"
         found = []
         if tasks_dir.is_dir():
             for f in sorted(tasks_dir.glob("TASK-*.md")):
-                rel = f".ai-memory/tasks/{f.name}"
+                rel = f"{md}/tasks/{f.name}"
                 if rel in task_files or any(f.name.startswith(i) or i.startswith(f.stem) for i in ids):
                     found.append(f)
         out += ["", "## Tasks"]
@@ -241,7 +243,7 @@ def cmd_facts(root: Path, base_arg: str, note: str) -> int:
         if not sessions:
             out.append("None committed on this branch.")
     else:
-        out += ["", "(No .ai-memory/ in this repo — tasks, sessions and ADRs omitted.)"]
+        out += ["", "(No .e4-memory/ in this repo — tasks, sessions and ADRs omitted.)"]
 
     sys.stdout.buffer.write(("\n".join(out) + "\n").encode("utf-8"))
     return 0

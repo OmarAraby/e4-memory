@@ -8,6 +8,7 @@
   .\Ai-Memory.ps1 archive C:\code\myapp
   .\Ai-Memory.ps1 sync
   .\Ai-Memory.ps1 doctor C:\code\myapp --fix
+  .\Ai-Memory.ps1 migrate C:\code\myapp --dry-run
 
 .NOTES
   Set $env:AI_VAULT and $env:AI_PROJECTS_ROOT, or edit defaults below.
@@ -46,6 +47,17 @@ switch ($Command) {
     python "$PyDir\e4_doctor.py" --project $proj @flags
     exit $LASTEXITCODE
   }
+  "migrate" {
+    # Rename legacy .ai-memory/ to .e4-memory/. No PROJ = every repo under AI_PROJECTS_ROOT.
+    $flags = @($Rest | Where-Object { $_ })
+    if (-not $Project -or $Project -like "--*") {
+      if ($Project) { $flags = @($Project) + $flags }
+      python "$PyDir\migrate_memory_dir.py" --projects-root $ProjectsRoot @flags
+    } else {
+      python "$PyDir\migrate_memory_dir.py" --project $Project @flags
+    }
+    exit $LASTEXITCODE
+  }
   default {
     @"
 Ai-Memory.ps1 — memory maintenance
@@ -57,6 +69,9 @@ Commands:
   sync              Rebuild master index across all projects
   doctor [PROJ] [--fix|--force]
                     Health-check hooks, settings, LSP binaries (PROJ defaults to .)
+  migrate [PROJ] [--dry-run]
+                    Rename legacy .ai-memory/ to .e4-memory/ (no PROJ = all repos
+                    under AI_PROJECTS_ROOT)
 
 Env:
   AI_VAULT          = $Vault

@@ -62,8 +62,8 @@ def main() -> int:
         run(["git", "init", "-q"], proj, env)
         r = run([py, str(PYDIR / "init_project_memory.py"), str(proj), "--name", "Smoke",
                  "--with-agents-md", "--with-claude-md"], proj, env)
-        mem = proj / ".ai-memory"
-        check("init: .ai-memory scaffolded", r.returncode == 0 and (mem / "progress.md").is_file(), out(r))
+        mem = proj / ".e4-memory"
+        check("init: .e4-memory scaffolded", r.returncode == 0 and (mem / "progress.md").is_file(), out(r))
         loaded = 0
         for name in ("AGENTS.md", "CLAUDE.md"):
             template = (REPO / "project-template" / name).read_text(encoding="utf-8").replace("\r\n", "\n")

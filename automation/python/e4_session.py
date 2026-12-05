@@ -4,7 +4,7 @@ e4_session.py — Write the mechanical skeleton of a session file so /e4:end-ses
 has to fill in the judgment sections.
 
 Owns: collecting git facts (file NAMES only, never diff contents) and writing
-.ai-memory/sessions/YYYY-MM-DD-HHMMSS-<branch>.md with `<!-- e4:fill ... -->` placeholders.
+.e4-memory/sessions/YYYY-MM-DD-HHMMSS-<branch>.md with `<!-- e4:fill ... -->` placeholders.
 Must NOT write a TL;DR: an unfilled draft has to stay "incomplete" to the hooks, which treat a
 file as logged only if it has a TL;DR and no `e4:fill TL;DR` marker.
 
@@ -25,6 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from generate_status import parse_task  # noqa: E402  (sibling module, path set above)
+from e4_memdir import LEGACY_MEM_DIR, MEM_DIR, MIGRATE_HINT, is_legacy, memory_dir  # noqa: E402
 
 SESSION_NAME = re.compile(r"^(\d{4}-\d{2}-\d{2}-\d{6})-.+\.md$")
 FILL_TLDR = "<!-- e4:fill TL;DR -->"
@@ -112,7 +113,7 @@ def session_files(sessions: Path) -> list[Path]:
 
 
 def cmd_draft(root: Path, note: str) -> int:
-    mem = root / ".ai-memory"
+    mem = memory_dir(root)
     sessions = mem / "sessions"
     now = dt.datetime.now()
     branch = current_branch(root)
@@ -142,7 +143,7 @@ def cmd_draft(root: Path, note: str) -> int:
     files = sorted({f.strip() for f in changed if f.strip() and f.strip() != self_path})
     commits = git(root, "log", since_arg, "--oneline", f"-n{MAX_COMMITS}").splitlines()
     working = next((p for p in status_paths(porcelain)
-                    if not p.startswith(".ai-memory/") and not p.endswith("/")), "")
+                    if not p.startswith((MEM_DIR + "/", LEGACY_MEM_DIR + "/")) and not p.endswith("/")), "")
 
     note = " ".join(note.split())
     text = DRAFT.format(
@@ -171,14 +172,17 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="e4 session-file skeleton (no model needed)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("draft", help="write a session file with judgment placeholders")
-    p.add_argument("--project", default=".", help="project root (contains .ai-memory/)")
+    p.add_argument("--project", default=".", help="project root (contains .e4-memory/)")
     p.add_argument("--note", default="", help="the user's note for this session")
     args = ap.parse_args()
 
     root = Path(args.project).expanduser().resolve()
-    if not (root / ".ai-memory").is_dir():
-        print(f"e4: error: no .ai-memory/ in {root}. Run /e4:init first.")
+    mem = memory_dir(root)
+    if not mem.is_dir():
+        print(f"e4: error: no {MEM_DIR}/ in {root}. Run /e4:init first.")
         return 1
+    if is_legacy(mem):
+        print(f"e4: note: this repo still uses {mem.name}/; {MIGRATE_HINT}", file=sys.stderr)
     return cmd_draft(root, args.note)
 
 

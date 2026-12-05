@@ -35,8 +35,8 @@ class PrFactsTest(unittest.TestCase):
         self.repo = Path(self.tmp.name) / "repo"
         git(Path(self.tmp.name), "init", "-q", "-b", "main", str(self.repo))
         write(self.repo, "app.py", "print('v1')\n")
-        write(self.repo, ".ai-memory/decisions.md", "# Decisions\n")
-        write(self.repo, f".ai-memory/tasks/{TASK_ID}.md",
+        write(self.repo, ".e4-memory/decisions.md", "# Decisions\n")
+        write(self.repo, f".e4-memory/tasks/{TASK_ID}.md",
               f'---\nid: {TASK_ID}\ntitle: "Add login"\nstatus: in-progress\n---\n# Add login\n'
               "## Goal\nLet users sign in.\n## Acceptance Criteria\n- [ ] POST /login returns a JWT\n"
               "- [ ] Bad password returns 401\n## Checkpoints\n")
@@ -46,8 +46,8 @@ class PrFactsTest(unittest.TestCase):
         write(self.repo, "app.py", "print('v1')\ndef login():\n    return 'jwt'\n")
         write(self.repo, "tests/test_login.py", "def test_login():\n    assert True\n")
         write(self.repo, "package-lock.json", "{}\n" * 300)
-        write(self.repo, ".ai-memory/decisions.md", "# Decisions\n\n## ADR-1: Use JWT for login\nBecause.\n")
-        write(self.repo, ".ai-memory/sessions/2026-11-24-101500-feature-login.md",
+        write(self.repo, ".e4-memory/decisions.md", "# Decisions\n\n## ADR-1: Use JWT for login\nBecause.\n")
+        write(self.repo, ".e4-memory/sessions/2026-11-24-101500-feature-login.md",
               "## Session\n**TL;DR**: Login endpoint works end to end.\n\n"
               "**Decisions**: JWT over cookies.\n```\ntest_status: pass\n```\n")
         git(self.repo, "add", "-A")
@@ -144,10 +144,10 @@ class PrFactsTest(unittest.TestCase):
         self.assertIn("base branch nope not found", out)
 
     def test_repo_without_memory_omits_memory_sections(self):
-        git(self.repo, "rm", "-q", "-r", ".ai-memory")
+        git(self.repo, "rm", "-q", "-r", ".e4-memory")
         git(self.repo, "commit", "-q", "-m", "chore: drop memory")
         _, out = self.facts()
-        self.assertIn("No .ai-memory/ in this repo", out)
+        self.assertIn("No .e4-memory/ in this repo", out)
         self.assertNotIn("## Tasks", out)
 
     def test_launcher_passes_stdin_note_and_always_exits_zero(self):

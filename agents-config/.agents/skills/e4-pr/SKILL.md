@@ -1,6 +1,6 @@
 ---
 name: e4-pr
-description: "[e4] Write a pull-request description from the branch's commits and .ai-memory/ (tasks, ADRs, session TL;DRs) with e4_pr.py; with create, push and open or update the PR. Use when the user asks to write, draft, open or update a PR."
+description: "[e4] Write a pull-request description from the branch's commits and .e4-memory/ (tasks, ADRs, session TL;DRs) with e4_pr.py; with create, push and open or update the PR. Use when the user asks to write, draft, open or update a PR."
 ---
 
 # e4-pr — Pull-request description from memory

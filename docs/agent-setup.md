@@ -9,7 +9,7 @@ How to enable e4 persistent memory for each supported coding agent. Background a
 | GitHub Copilot | **Unverified** (static checks only) | `AGENTS.md`, `.agents/skills/e4-*`; optional `.github/copilot-instructions.md` |
 | Cursor | **Unverified** (static checks only) | `AGENTS.md`, `.agents/skills/e4-*` |
 
-All agents share the same `.ai-memory/` — there is one knowledge base, not one per agent.
+All agents share the same `.e4-memory/` — there is one knowledge base, not one per agent.
 
 ---
 
@@ -40,12 +40,12 @@ python ~/AI-Vault/automation/python/init_project_memory.py <repo> --name "MyApp"
 python ~/AI-Vault/automation/python/validate_memory.py --project <repo> --agents
 ```
 
-This creates `.ai-memory/`, `AGENTS.md`, and `.agents/skills/e4-{init,resume,new-task,end-session,pr}/`.
+This creates `.e4-memory/`, `AGENTS.md`, and `.agents/skills/e4-{init,resume,new-task,end-session,pr}/`.
 It never overwrites an existing file unless you pass `--force`. Then:
 
-- add `.ai-memory/active-tasks.md` to the repo's `.gitignore` (generated view);
-- add `.ai-memory/decisions.md merge=union` to `.gitattributes`;
-- commit `.ai-memory/`, `.agents/`, `AGENTS.md`, `.gitattributes`.
+- add `.e4-memory/active-tasks.md` to the repo's `.gitignore` (generated view);
+- add `.e4-memory/decisions.md merge=union` to `.gitattributes`;
+- commit `.e4-memory/`, `.agents/`, `AGENTS.md`, `.gitattributes`.
 
 (The `e4-init` skill / `/e4:init` command does those `.gitignore`/`.gitattributes` steps for you.)
 
@@ -88,9 +88,9 @@ cp ~/AI-Vault/copilot-config/.github/copilot-instructions.md <repo>/.github/   #
   `chat.useAgentsMdFile` enabled) and loads Agent Skills from `.agents/skills/`. Ask
   *"resume"* or run the `e4-resume` skill at session start; *"wrap up"* / `e4-end-session` at the end.
 - **The vault:** local Copilot sessions can read `~/AI-Vault/User/…` if you allow it. The **cloud
-  agent cannot** — keep essential conventions in `.ai-memory/onboarding.md`.
+  agent cannot** — keep essential conventions in `.e4-memory/onboarding.md`.
 - **Verify:** in Copilot Chat (agent mode) ask *"Which file defines your instructions, and what is the
-  session-start read order?"* — it should cite `AGENTS.md` and list the `.ai-memory/` files. Type
+  session-start read order?"* — it should cite `AGENTS.md` and list the `.e4-memory/` files. Type
   `/` and check that `e4-resume`, `e4-end-session` appear among skills (if your Copilot surface lists skills there).
 
 ## 5. Cursor — unverified
@@ -101,7 +101,7 @@ Install the portable core (§2). No Cursor-specific files are needed.
   Skills from `.agents/skills/`. Skills appear in the Agent `/` menu (`/e4-resume`, `/e4-end-session`, …).
 - **Optional:** if you want an always-on rule instead, create `.cursor/rules/e4-memory.mdc` with
   `alwaysApply: true` whose body only says "Follow AGENTS.md" — do not copy the rules into it.
-- **Verify:** in Agent chat type `/e4-resume`; it should read `.ai-memory/` and post a Resume Summary.
+- **Verify:** in Agent chat type `/e4-resume`; it should read `.e4-memory/` and post a Resume Summary.
 
 ---
 
@@ -127,6 +127,7 @@ Windows: `automation\powershell\Ai-Memory.ps1 daily|archive|dashboard|sync`.
 | Skill doesn't appear in Copilot/Cursor | `name` must be lowercase-hyphenated and equal its folder name — run `validate_memory.py --skills-dir .agents/skills`. |
 | `active-tasks.md` stale in Copilot/Cursor | no SessionStart hook there; run `generate_status.py` (the skills also do this). |
 | `/e4:*` command text differs from skill | regenerate: `python automation/python/sync_agent_adapters.py`; never edit the command directly. |
+| Repo still has `.ai-memory/` (pre-rename e4) | tools keep reading it as a fallback; rename it with `python automation/python/migrate_memory_dir.py --project <repo>` after refreshing hooks (`e4_doctor.py --fix`). See the README's upgrade section. |
 | `Hook cancelled` (Claude) | a hook exceeded its `timeout`; see `COMMANDS-AND-HOOKS.md`. |
 
 ## 8. Known limitations

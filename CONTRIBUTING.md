@@ -26,7 +26,7 @@ The `.gitignore` enforces most of this, but **check your diff before every commi
 | `claude-config/.claude/settings.json` | Hook wiring |
 | `automation/python/` | Dependency-free (stdlib-only) Python tools |
 | `automation/bash/`, `automation/powershell/` | Thin wrappers over the Python tools |
-| `project-template/` | Per-project `.ai-memory/` starter + `AGENTS.md` contract + thin `CLAUDE.md` |
+| `project-template/` | Per-project `.e4-memory/` starter + `AGENTS.md` contract + thin `CLAUDE.md` |
 | `tests/` | stdlib `unittest` suite |
 | `Templates/` | Obsidian note templates |
 | `docs/` | `agent-setup.md`, `architecture/`, `WORKFLOW.md`, `OBSIDIAN-INTEGRATION.md`, `COMMANDS-AND-HOOKS.md` |

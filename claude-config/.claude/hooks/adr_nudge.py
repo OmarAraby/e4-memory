@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """adr_nudge.py — Claude Code Stop hook: ask for an ADR when a change adds a dependency.
 
-The coding standards require an ADR in .ai-memory/decisions.md when a change introduces a new
+The coding standards require an ADR in .e4-memory/decisions.md when a change introduces a new
 library, datastore or project reference. When the working tree adds one (compared with HEAD)
 and decisions.md is untouched, this blocks the stop once and asks Claude to end its reply by
 offering to record an ADR. Claude must not write the ADR unless the user agrees.
 
 Version bumps are ignored: a package counts as new only if its name was added and not removed.
-Silent when: no .ai-memory/, decisions.md already changed, the package was already mentioned this
+Silent when: no .e4-memory/, decisions.md already changed, the package was already mentioned this
 session, E4_ADR_NUDGE=off, or a Stop hook is already continuing. Any error exits 0 silently.
 Stdlib only.
 """
@@ -54,7 +54,7 @@ RULES: list[tuple[str, list[tuple[re.Pattern, str]]]] = [
 ]
 
 REASON = (
-    "This change adds {what} and .ai-memory/decisions.md was not updated. The coding standards "
+    "This change adds {what} and {mem}/decisions.md was not updated. The coding standards "
     "require an ADR when a change introduces a new library/framework, datastore, or project "
     "reference. At the end of your reply, add ONE line asking the user whether to record an ADR "
     "for it (offer to draft Context / Decision / Alternatives considered / Consequences). Do NOT "
@@ -135,9 +135,13 @@ def main() -> None:
         cwd = os.getcwd()
     code, top = git(cwd, "rev-parse", "--show-toplevel")
     root = top.strip()
-    if code != 0 or not os.path.isdir(os.path.join(root, ".ai-memory")):
+    if code != 0:
         return
-    _, touched = git(root, "status", "--porcelain", "--", ".ai-memory/decisions.md")
+    # .e4-memory/, or legacy .ai-memory/ in a repo not yet migrated
+    mem = next((d for d in (".e4-memory", ".ai-memory") if os.path.isdir(os.path.join(root, d))), None)
+    if mem is None:
+        return
+    _, touched = git(root, "status", "--porcelain", "--", f"{mem}/decisions.md")
     if touched.strip():
         return  # an ADR is already being written
 
@@ -161,7 +165,7 @@ def main() -> None:
     if len(fresh) > MAX_LISTED:
         listed.append(f"{len(fresh) - MAX_LISTED} more")
     what = "a new dependency: " + listed[0] if len(fresh) == 1 else "new dependencies: " + "; ".join(listed)
-    print(json.dumps({"decision": "block", "reason": REASON.format(what=what)}))
+    print(json.dumps({"decision": "block", "reason": REASON.format(what=what, mem=mem)}))
 
 
 if __name__ == "__main__":

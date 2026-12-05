@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Initialize a .ai-memory/ structure + CLAUDE.md stub for a project.
+  Initialize a .e4-memory/ structure + CLAUDE.md stub for a project.
 
 .EXAMPLE
   .\Init-ProjectMemory.ps1 -ProjectDir . -Name "My App"
@@ -17,7 +17,10 @@ $ErrorActionPreference = "Stop"
 $Today = Get-Date -Format "yyyy-MM-dd"
 $root = (Resolve-Path $ProjectDir).Path
 if (-not $Name) { $Name = Split-Path $root -Leaf }
-$mem = Join-Path $root ".ai-memory"
+$mem = Join-Path $root ".e4-memory"
+if ((Test-Path (Join-Path $root ".ai-memory")) -and -not (Test-Path $mem)) {
+  throw "$root has legacy memory in .ai-memory/. Rename it first: python `"$PSScriptRoot\..\python\migrate_memory_dir.py`" --project `"$root`""
+}
 $tasks = Join-Path $mem "tasks"
 
 New-Item -ItemType Directory -Force -Path $tasks | Out-Null
@@ -168,7 +171,7 @@ updated: $Today
 
 ## Session — $Today
 **TL;DR**: Initialized project memory.
-**Did**: Created .ai-memory structure.
+**Did**: Created .e4-memory structure.
 **Decisions**: None.
 **Next actions**:
 1. Fill in context.md
@@ -186,7 +189,7 @@ Write-MemFile (Join-Path $mem "README.md") @"
 tags: [project, memory, index]
 ---
 
-# .ai-memory — Project Memory
+# .e4-memory — Project Memory
 
 Read order: onboarding -> context -> architecture -> active-tasks -> progress -> decisions -> session-log
 Commit this directory to git (no secrets).
@@ -196,7 +199,7 @@ if ($WithClaudeMd) {
   Write-MemFile (Join-Path $root "CLAUDE.md") @"
 # CLAUDE.md
 
-At session start, read .ai-memory in order:
+At session start, read .e4-memory in order:
 onboarding -> context -> architecture -> active-tasks -> progress -> decisions -> session-log (latest),
 then post a Resume Summary. After significant work: update progress.md, active-tasks.md,
 decisions.md (if needed), and prepend a session-log.md entry.

@@ -3,15 +3,15 @@
 validate_memory.py — Check a project's e4 memory and agent wiring against the naming contracts.
 
 Read-only: reports problems, never edits a file. Agent-neutral — it validates the portable core
-(.ai-memory/) and, optionally, the thin agent entry points (AGENTS.md, CLAUDE.md, .agents/skills/).
+(.e4-memory/) and, optionally, the thin agent entry points (AGENTS.md, CLAUDE.md, .agents/skills/).
 
 Checks
-  errors   : .ai-memory/ or a required memory file missing; a sessions/ file that breaks the
+  errors   : .e4-memory/ or a required memory file missing; a sessions/ file that breaks the
              YYYY-MM-DD-HHMMSS-<branch>.md contract; a task file with a missing/unknown status;
              (--agents) a SKILL.md whose name/description breaks the Agent Skills spec.
   warnings : missing front-matter, legacy session-log.md only, non-timestamp task IDs,
              (--agents) missing AGENTS.md or a CLAUDE.md that doesn't import it,
-             (--check-links) [[wikilinks]] that resolve to no note in .ai-memory/.
+             (--check-links) [[wikilinks]] that resolve to no note in .e4-memory/.
 
 Usage:
     python validate_memory.py --project .
@@ -24,6 +24,9 @@ import argparse
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from e4_memdir import MIGRATE_HINT, is_legacy, memory_dir  # noqa: E402  (sibling module)
 
 REQUIRED = ("onboarding.md", "context.md", "architecture.md", "decisions.md", "progress.md")
 STATUSES = {"todo", "in-progress", "blocked", "in-review", "done"}
@@ -68,11 +71,11 @@ def check_memory(mem: Path, rep: Report, check_links: bool) -> None:
     for name in REQUIRED:
         f = mem / name
         if not f.is_file():
-            rep.error(f"missing required file .ai-memory/{name}")
+            rep.error(f"missing required file .e4-memory/{name}")
         elif not FRONTMATTER.match(f.read_text(encoding="utf-8-sig", errors="ignore")):
-            rep.warn(f".ai-memory/{name} has no YAML front-matter")
+            rep.warn(f".e4-memory/{name} has no YAML front-matter")
     if not (mem / "active-tasks.md").exists():
-        rep.warn(".ai-memory/active-tasks.md missing (generated - run generate_status.py)")
+        rep.warn(".e4-memory/active-tasks.md missing (generated - run generate_status.py)")
 
     sessions = mem / "sessions"
     if sessions.is_dir():
@@ -84,7 +87,7 @@ def check_memory(mem: Path, rep: Report, check_links: bool) -> None:
     elif (mem / "session-log.md").is_file():
         rep.warn("legacy session-log.md only (no sessions/) - new sessions should go to sessions/")
     else:
-        rep.error("missing .ai-memory/sessions/")
+        rep.error("missing .e4-memory/sessions/")
 
     tasks = mem / "tasks"
     for f in sorted(tasks.glob("*.md")) if tasks.is_dir() else []:
@@ -106,7 +109,7 @@ def check_memory(mem: Path, rep: Report, check_links: bool) -> None:
         for f in sorted(mem.rglob("*.md")):
             for target in WIKILINK.findall(f.read_text(encoding="utf-8-sig", errors="ignore")):
                 if Path(target.strip()).name.lower() not in stems:
-                    rep.warn(f"{f.relative_to(mem)}: [[{target.strip()}]] resolves to no note in .ai-memory/ "
+                    rep.warn(f"{f.relative_to(mem)}: [[{target.strip()}]] resolves to no note in .e4-memory/ "
                              "(fine if it lives in the global vault)")
 
 
@@ -145,7 +148,7 @@ def check_agents(root: Path, rep: Report) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Validate e4 project memory and agent wiring")
-    ap.add_argument("--project", help="Project root containing .ai-memory/")
+    ap.add_argument("--project", help="Project root containing .e4-memory/")
     ap.add_argument("--agents", action="store_true", help="Also check AGENTS.md / CLAUDE.md / .agents/skills")
     ap.add_argument("--check-links", action="store_true", help="Warn on unresolved [[wikilinks]]")
     ap.add_argument("--skills-dir", help="Validate only the SKILL.md files under this directory")
@@ -159,7 +162,10 @@ def main() -> int:
         check_skills(Path(args.skills_dir), rep)
     if args.project:
         root = Path(args.project).expanduser().resolve()
-        check_memory(root / ".ai-memory", rep, args.check_links)
+        mem = memory_dir(root)
+        if is_legacy(mem):
+            rep.warn(f"memory lives in legacy {mem.name}/ - {MIGRATE_HINT}")
+        check_memory(mem, rep, args.check_links)
         if args.agents:
             check_agents(root, rep)
 

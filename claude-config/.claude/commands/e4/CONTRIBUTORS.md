@@ -10,7 +10,7 @@ If you extend or fix these commands, **sign your work** — add a line below.
 | e4 | Omar Araby | Creator / maintainer | 2026-06 |
 
 ## Commands in this namespace
-- `/e4:init` — scaffold `.ai-memory/` + CLAUDE.md for a project
+- `/e4:init` — scaffold `.e4-memory/` + CLAUDE.md for a project
 - `/e4:resume` — re-read memory and post a Resume Summary
 - `/e4:new-task` — create a tracked task file
 - `/e4:end-session` — persist the session to memory (the workhorse)

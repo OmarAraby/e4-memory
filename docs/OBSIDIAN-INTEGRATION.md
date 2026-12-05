@@ -11,7 +11,7 @@ There are two physical locations, joined by links:
 │
 ├── Projects/myapp.md           ← Lightweight INDEX + dashboard for a project
 │        │  links to ↓
-~/code/myapp/.ai-memory/        ← SOURCE OF TRUTH, committed in the repo
+~/code/myapp/.e4-memory/        ← SOURCE OF TRUTH, committed in the repo
          ├── context.md
          ├── architecture.md
          └── ...
@@ -22,16 +22,16 @@ The global vault holds your identity (`User/`), reusable knowledge (`Knowledge/`
 ### Making the link work in Obsidian
 Two options:
 
-- **Symlink (recommended)**: link each repo's `.ai-memory` into the vault so Obsidian indexes it.
+- **Symlink (recommended)**: link each repo's `.e4-memory` into the vault so Obsidian indexes it.
   ```bash
   # macOS / Linux
-  ln -s ~/code/myapp/.ai-memory ~/AI-Vault/Projects/myapp
+  ln -s ~/code/myapp/.e4-memory ~/AI-Vault/Projects/myapp
   ```
   ```powershell
   # Windows (admin shell)
-  New-Item -ItemType SymbolicLink -Path "$HOME\AI-Vault\Projects\myapp" -Target "$HOME\code\myapp\.ai-memory"
+  New-Item -ItemType SymbolicLink -Path "$HOME\AI-Vault\Projects\myapp" -Target "$HOME\code\myapp\.e4-memory"
   ```
-  Now `[[myapp/.ai-memory/context]]` style links resolve, and the project's notes appear in the graph.
+  Now `[[myapp/.e4-memory/context]]` style links resolve, and the project's notes appear in the graph.
 
 - **Vault-as-superset**: keep projects under a folder that is itself inside the vault. Simpler, but mixes code repos and notes.
 

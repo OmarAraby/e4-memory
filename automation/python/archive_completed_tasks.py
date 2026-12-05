@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 archive_completed_tasks.py — Move completed task files from a project's
-.ai-memory/tasks/ to the global vault Archive/tasks/.
+.e4-memory/tasks/ to the global vault Archive/tasks/.
 
 A task is "completed" if its front-matter has `status: done` (or all checklist
 items in '## Acceptance Criteria' are checked, when --infer is used).
@@ -15,7 +15,11 @@ import argparse
 import datetime as dt
 import re
 import shutil
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from e4_memdir import memory_dir  # noqa: E402  (sibling module)
 
 
 def is_done(text: str, infer: bool) -> bool:
@@ -41,7 +45,7 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
-    tasks_dir = Path(args.project).expanduser().resolve() / ".ai-memory" / "tasks"
+    tasks_dir = memory_dir(Path(args.project).expanduser().resolve()) / "tasks"
     archive_dir = Path(args.vault).expanduser().resolve() / "Archive" / "tasks"
     if not tasks_dir.exists():
         print(f"No tasks dir at {tasks_dir}")

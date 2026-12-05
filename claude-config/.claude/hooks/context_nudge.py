@@ -62,7 +62,10 @@ def context_tokens(transcript: Path) -> int:
 
 def in_progress_ids(project: Path) -> list[str]:
     ids = []
-    tasks = project / ".ai-memory" / "tasks"
+    mem = project / ".e4-memory"
+    if not mem.is_dir() and (project / ".ai-memory").is_dir():
+        mem = project / ".ai-memory"  # legacy folder, until the repo is migrated
+    tasks = mem / "tasks"
     for path in sorted(tasks.glob("*.md")) if tasks.is_dir() else []:
         head = path.read_text(encoding="utf-8", errors="ignore")[:2000]
         status = re.search(r"^status\s*:\s*([\w-]+)", head, flags=re.MULTILINE)

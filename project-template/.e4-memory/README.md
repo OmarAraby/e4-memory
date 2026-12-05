@@ -2,7 +2,7 @@
 tags: [project, memory, index]
 ---
 
-# .ai-memory — Project Memory
+# .e4-memory — Project Memory
 
 This directory is the **persistent brain** for this project. It survives sessions, restarts, and crashes.
 
@@ -32,5 +32,5 @@ so they sort chronologically.
 > instead of `sessions/`. It is still read as a fallback, but new entries go to `sessions/`.
 
 ## Commit this directory
-`.ai-memory/` **should be committed to git**. It's part of the project's knowledge.
+`.e4-memory/` **should be committed to git**. It's part of the project's knowledge.
 (Exception: if it contains secrets — it shouldn't.)

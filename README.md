@@ -21,7 +21,7 @@ Claude Code forgets everything when a session ends. This system makes the *mecha
 | GitHub Copilot | `AGENTS.md` (+ optional `.github/copilot-instructions.md`) | `.agents/skills/e4-*` | — | unverified |
 | Cursor | `AGENTS.md` | `.agents/skills/e4-*` | — | unverified |
 
-One knowledge base for all of them: the vault + each repo's `.ai-memory/`. Setup per agent:
+One knowledge base for all of them: the vault + each repo's `.e4-memory/`. Setup per agent:
 [`docs/agent-setup.md`](docs/agent-setup.md) · design: [`docs/architecture/agent-agnostic-architecture.md`](docs/architecture/agent-agnostic-architecture.md).
 
 ## How it works — two layers
@@ -41,7 +41,7 @@ One knowledge base for all of them: the vault + each repo's `.ai-memory/`. Setup
 │  AGENTS.md            agent-neutral operating contract        │
 │  CLAUDE.md            thin Claude entry point (@AGENTS.md)    │
 │  .agents/skills/e4-*  shared workflows (Copilot, Cursor)      │
-│  .ai-memory/                                                  │
+│  .e4-memory/                                                  │
 │    onboarding.md  context.md  architecture.md                 │
 │    decisions.md (ADRs)  progress.md                           │
 │    active-tasks.md (generated view, gitignored)               │
@@ -50,7 +50,7 @@ One knowledge base for all of them: the vault + each repo's `.ai-memory/`. Setup
 └──────────────────────────────────────────────────────────────┘
 ```
 
-The **vault is personal** to each developer; the **`.ai-memory/` is shared** (committed, travels with the repo).
+The **vault is personal** to each developer; the **`.e4-memory/` is shared** (committed, travels with the repo).
 
 ## The e4 workflows
 
@@ -60,7 +60,7 @@ under `.claude/commands/e4/` (so the namespace — and the credit — travels wi
 
 | Command | What it does |
 |---|---|
-| `/e4:init` | Scaffold `.ai-memory/` + a `CLAUDE.md` (won't clobber an existing one — it appends a memory section) |
+| `/e4:init` | Scaffold `.e4-memory/` + a `CLAUDE.md` (won't clobber an existing one — it appends a memory section) |
 | `/e4:resume` | Re-read memory in order and post a Resume Summary |
 | `/e4:new-task <title>` | Create a tracked `tasks/TASK-<timestamp>-<slug>.md`; `active-tasks.md` regenerates from it |
 | `/e4:end-session` | The workhorse — pull live `git` state, write a new `sessions/` file, update progress/tasks/decisions |
@@ -98,7 +98,7 @@ Set three environment variables so the automation/hooks find the vault:
 
 ### 2. Onboard a project
 ```bash
-# portable core (any agent): .ai-memory/ + AGENTS.md + .agents/skills/
+# portable core (any agent): .e4-memory/ + AGENTS.md + .agents/skills/
 python automation/python/init_project_memory.py <repo-path> --name "MyApp" --with-agents-md --with-skills
 # Claude Code: add --with-claude-md (imports AGENTS.md) and copy the commands + hooks, then commit:
 #   <repo>/.claude/commands/e4/   <repo>/.claude/hooks/   <repo>/.claude/settings.json
@@ -120,13 +120,28 @@ Dependency-free Python (stdlib only), with Bash + PowerShell wrappers.
 | Rebuild master index | `python automation/python/create_dashboard.py --vault $AI_VAULT --rebuild-index --projects-root $AI_PROJECTS_ROOT` |
 | New task / change status | `python automation/python/e4_task.py new "Title"` · `... set-status <TASK-id> in-progress --note "..."` |
 | Session-file draft | `python automation/python/e4_session.py draft --note "..."` |
+| Rename legacy `.ai-memory/` → `.e4-memory/` | `python automation/python/migrate_memory_dir.py --project <repo> [--dry-run]` (or `--projects-root <dir>` for every repo) |
 | Health check | `python automation/python/e4_doctor.py [--project <repo>] [--fix \| --force]` |
 | PR facts sheet (used by `/e4:pr` / `e4-pr`) | `python automation/python/e4_pr.py facts [--project <repo>] [--base main]` |
 | Validate memory + agent wiring | `python automation/python/validate_memory.py --project <repo> --agents` |
 | Regenerate Claude commands from skills | `python automation/python/sync_agent_adapters.py` (`--check` to detect drift) |
 | Run the tests | `python -m unittest discover -s tests` · `python automation/python/smoke_test.py` (temp dir, touches nothing real) |
 
-Windows wrappers: `automation/powershell/Ai-Memory.ps1 {daily|dashboard|archive|sync|doctor}`.
+Windows wrappers: `automation/powershell/Ai-Memory.ps1 {daily|dashboard|archive|sync|doctor|migrate}`.
+
+### Upgrading a repo from `.ai-memory/` to `.e4-memory/`
+
+The per-project memory folder used to be called `.ai-memory/`. Every script and hook still reads a
+repo's `.ai-memory/` when it has no `.e4-memory/` (the SessionStart summary then suggests migrating),
+so nothing breaks before you migrate. To migrate:
+
+1. Update the installed hooks first: `python automation/python/e4_doctor.py --project <repo> --fix`.
+2. `python automation/python/migrate_memory_dir.py --project <repo>` (`--dry-run` to preview, or
+   `Ai-Memory.ps1 migrate <repo>` / `ai-memory.sh migrate <repo>`; with no repo the wrappers migrate
+   every repo under `AI_PROJECTS_ROOT`). It `git mv`s the folder (plain rename outside git) and updates
+   `.ai-memory` mentions in AGENTS.md, CLAUDE.md, .gitignore, .gitattributes, Copilot/Cursor rules and
+   installed pre-rename e4 skills/commands. Session files are left untouched. Nothing is committed.
+3. Review `git status`, commit, then rebuild the vault dashboards (`Ai-Memory.ps1 sync`).
 
 ### `e4_doctor.py` — health check
 
@@ -142,7 +157,7 @@ the exit code is 1 if anything FAILs.
 | hook drift | installed hooks that differ from this repo, traced to the commit/branch they came from |
 | line endings | CRLF `.sh` hooks (bash fails on them) |
 | lsp | an enabled LSP plugin whose server binary (e.g. `csharp-ls`) isn't on PATH |
-| env / project | `AI_*` vars pointing to missing paths; a project wiring e4 hooks without `.ai-memory/` |
+| env / project | `AI_*` vars pointing to missing paths; a project wiring e4 hooks without `.e4-memory/`; a project still on the legacy `.ai-memory/` folder |
 
 `--fix` converts CRLF hooks to LF and updates installed hooks that are an **older version from this
 checkout's history**. A hook that matches an unmerged branch or no commit at all may be newer, so
@@ -160,13 +175,13 @@ Tests: `python automation/python/test_e4_doctor.py`, `python automation/python/t
 | `claude-config/.claude/` | Claude Code adapter: generated `e4` commands, hooks, `settings.json` (install per-project) |
 | `claude-config/overlays/` | Claude-only parts merged into the generated commands |
 | `copilot-config/.github/` | optional Copilot pointer to `AGENTS.md` |
-| `project-template/` | per-project `.ai-memory/` starter + the slim (~300-word) `AGENTS.md` contract + thin `CLAUDE.md`; long-form rules in `docs/WORKFLOW.md` |
+| `project-template/` | per-project `.e4-memory/` starter + the slim (~300-word) `AGENTS.md` contract + thin `CLAUDE.md`; long-form rules in `docs/WORKFLOW.md` |
 | `tests/` | stdlib `unittest` suite |
 | `docs/` | `agent-setup.md`, `architecture/`, `WORKFLOW.md`, `OBSIDIAN-INTEGRATION.md`, `COMMANDS-AND-HOOKS.md` |
 
 ## Conventions
 
-- **Commit `.ai-memory/` to each repo's git.** Memory travels with the code. Never put secrets in it.
+- **Commit `.e4-memory/` to each repo's git.** Memory travels with the code. Never put secrets in it.
 - **Session history is sacred** — one immutable file per session in `sessions/`, never edited; a sharp TL;DR makes the next session instant.
 - **Never hand-edit a generated view** — `active-tasks.md` comes from `tasks/*.md`, dashboards come from the repos. Edit the source, regenerate.
 - **One ADR per lasting decision** in `decisions.md`; supersede, never silently contradict.
