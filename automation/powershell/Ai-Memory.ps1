@@ -11,6 +11,9 @@
   .\Ai-Memory.ps1 migrate C:\code\myapp --dry-run
   .\Ai-Memory.ps1 recall jwt refresh
   .\Ai-Memory.ps1 recall --project C:\code\myapp '"refresh token"' '-postgres'
+  .\Ai-Memory.ps1 sync-base
+  .\Ai-Memory.ps1 sync-base set-base develop
+  .\Ai-Memory.ps1 sync-base install-hook
 
 .NOTES
   Set $env:AI_VAULT and $env:AI_PROJECTS_ROOT, or edit defaults below.
@@ -67,6 +70,13 @@ switch ($Command) {
     python "$PyDir\e4_recall.py" @words
     exit $LASTEXITCODE
   }
+  "sync-base" {
+    # Pull the base branch into the current branch of the current folder (or --project PROJ).
+    # Every word after `sync-base` is passed through: status, set-base B, install-hook, --strategy rebase, ...
+    $words = @(@($Project) + @($Rest) | Where-Object { $_ })
+    python "$PyDir\e4_sync_base.py" @words
+    exit $LASTEXITCODE
+  }
   default {
     @"
 Ai-Memory.ps1 — memory maintenance
@@ -83,6 +93,10 @@ Commands:
                     under AI_PROJECTS_ROOT)
   recall [--project PROJ] [--in sessions|adrs|tasks] KEYWORDS
                     Search past sessions, ADRs and tasks ("a phrase", '-exclude')
+  sync-base [status|set-base BRANCH|install-hook|uninstall-hook] [--project PROJ]
+            [--base B] [--strategy merge|rebase] [--autostash]
+                    Pull the latest base branch into the current branch (no work lost);
+                    install-hook does it after every branch switch
 
 Env:
   AI_VAULT          = $Vault

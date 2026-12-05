@@ -66,6 +66,7 @@ under `.claude/commands/e4/` (so the namespace — and the credit — travels wi
 | `/e4:end-session` | The workhorse — pull live `git` state, write a new `sessions/` file, update progress/tasks/decisions |
 | `/e4:pr [create] [note]` | Draft the PR description from commits, tasks, sessions and ADRs; `create` pushes and opens (or updates) the PR |
 | `/e4:recall <keywords>` | Keyword search over past sessions, ADRs and tasks; the agent reads only the matching lines |
+| `/e4:sync-base [branch]` | Pull the latest base branch (main/master/develop or the one you set) into the current branch; `hook on` does it after every branch switch |
 
 ## Hooks (the "doesn't rely on the model" guarantee — Claude Code)
 
@@ -125,6 +126,7 @@ Dependency-free Python (stdlib only), with Bash + PowerShell wrappers.
 | Health check | `python automation/python/e4_doctor.py [--project <repo>] [--fix \| --force]` |
 | PR facts sheet (used by `/e4:pr` / `e4-pr`) | `python automation/python/e4_pr.py facts [--project <repo>] [--base main]` |
 | Search sessions, ADRs, tasks (used by `/e4:recall` / `e4-recall`) | `python automation/python/e4_recall.py [--project <repo>] [--in sessions\|adrs\|tasks] <keywords>` |
+| Pull the base branch into this branch (used by `/e4:sync-base` / `e4-sync-base`) | `python automation/python/e4_sync_base.py [status\|set-base <branch>\|install-hook\|uninstall-hook] [--project <repo>]` |
 | Validate memory + agent wiring | `python automation/python/validate_memory.py --project <repo> --agents` |
 | Regenerate Claude commands from skills | `python automation/python/sync_agent_adapters.py` (`--check` to detect drift) |
 | Run the tests | `python -m unittest discover -s tests` · `python automation/python/smoke_test.py` (temp dir, touches nothing real) |
