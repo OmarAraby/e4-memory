@@ -6,11 +6,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `D:\AI-Vault` is the **global Obsidian vault** for the **AI Memory System for Claude Code** — a persistent-memory system that gives Claude long-term memory across projects, sessions, and restarts. The full distribution currently ships as zip bundles in the root (`files.zip`, `files (1).zip`); `files (1).zip` is the newer, more complete bundle (adds `claude-config/` slash commands + hooks and `COMMANDS-AND-HOOKS.md`). Unpacking `vault-structure/` from the bundle into this directory is what turns it into the live vault.
 
-This is a **docs + templates + automation-scripts** project, not a compiled application. There is no build step. The Python automation is stdlib-only (no dependencies, no package manifest) and the Bash/PowerShell scripts are thin wrappers over it. Tests are stdlib `unittest`: `python -m unittest discover -s tests` (hook tests need `bash`); `python automation/python/sync_agent_adapters.py --check` verifies the generated Claude commands — do not invent other build/lint commands.
+This is a **docs + templates + automation-scripts** project, not a compiled application. There is no build step. The Python automation is stdlib-only (no dependencies, no package manifest) and the Bash/PowerShell scripts are thin wrappers over it. Tests are all stdlib: `python -m unittest discover -s tests` (hook tests need `bash`), plus the scripts next to the code (`python automation/python/smoke_test.py`, `python automation/python/test_e4_doctor.py`, `python automation/python/test_e4_pr.py`, `python automation/python/test_adr_nudge.py`); `python automation/python/sync_agent_adapters.py --check` verifies the generated Claude commands — do not invent other build/lint/test commands.
 
 ## Agent-agnostic layout (portable core + adapters)
 
-See `docs/architecture/agent-agnostic-architecture.md`. The per-project contract is `project-template/AGENTS.md` (agent-neutral); `project-template/CLAUDE.md` only `@AGENTS.md`-imports it and adds Claude specifics. Workflow logic lives once in `agents-config/.agents/skills/e4-*/SKILL.md` (read natively by Copilot and Cursor); the Claude `/e4:*` commands in `claude-config/.claude/commands/e4/` are **generated** from skill + `claude-config/overlays/<name>.md` — never hand-edit them, edit the source and run `sync_agent_adapters.py`.
+See `docs/architecture/agent-agnostic-architecture.md`. The per-project contract is `project-template/AGENTS.md` (agent-neutral, kept short because it is loaded every turn); `project-template/CLAUDE.md` only `@AGENTS.md`-imports it and adds Claude specifics. Workflow logic lives once in `agents-config/.agents/skills/e4-*/SKILL.md` (read natively by Copilot and Cursor); the Claude `/e4:*` commands in `claude-config/.claude/commands/e4/` are **generated** from skill + `claude-config/overlays/<name>.md` — never hand-edit them, edit the source and run `sync_agent_adapters.py`. Bookkeeping (task IDs/status, session-file drafts, PR facts) is done by `e4_task.py`, `e4_session.py` and `e4_pr.py`, never by the model; every agent calls the same scripts (Claude through the `.claude/hooks/e4.py` launcher).
 
 ## The two-layer memory model (the core architecture)
 
@@ -25,7 +25,7 @@ The vault `Projects/` notes are **indexes/dashboards** that link into each repo'
 
 The system deliberately divides work between two mechanisms — see `docs/COMMANDS-AND-HOOKS.md`:
 
-- **Slash commands** (`claude-config/.claude/commands/e4/*.md`, namespaced `e4:`) produce *content* that needs model intelligence: `/e4:init [name]`, `/e4:end-session [note]` (the workhorse — pulls live `git status`/`diff`/`log`, then writes a **new** structured file to `.ai-memory/sessions/` and updates `progress.md`/`tasks/`/`decisions.md`), `/e4:resume`, `/e4:new-task <title>`.
+- **Slash commands** (`claude-config/.claude/commands/e4/*.md`, namespaced `e4:`) produce *content* that needs model intelligence: `/e4:init [name]`, `/e4:end-session [note]` (the workhorse — pulls live `git status`/`diff`/`log`, then writes a **new** structured file to `.ai-memory/sessions/` and updates `progress.md`/`tasks/`/`decisions.md`), `/e4:resume`, `/e4:new-task <title>`, `/e4:pr [create]` (PR description from `e4_pr.py facts` + memory; drafts unless `create`).
 - **Hooks** (`claude-config/.claude/settings.json` → `.claude/hooks/*.sh`) provide *mechanical guarantees* that must not depend on the model: `SessionStart` auto-injects memory into context (its stdout is the load mechanism); `SessionEnd` leaves a breadcrumb file in `sessions/` if `/e4:end-session` was skipped, then backgrounds archiving + daily roll-up; `Stop` optionally nudges to run `/e4:end-session`. A `PreToolUse` guard (`guard-destructive-git.py`) blocks destructive git commands and secret commits.
 
 A `SessionEnd` hook **cannot** make the model write a summary (the session is ending) — that is exactly why the intelligent summary is a command and the load/backstop is a hook. Hooks must finish within their `timeout` or you get `Hook cancelled`; push slow work into a backgrounded subshell that returns immediately.
@@ -60,6 +60,9 @@ python3 archive_completed_tasks.py --project <project-root> --vault ~/AI-Vault [
 # Generate a project dashboard and/or rebuild the global Projects index
 python3 create_dashboard.py --vault ~/AI-Vault --project <project-root>
 python3 create_dashboard.py --vault ~/AI-Vault --rebuild-index --projects-root ~/code
+
+# Health-check the install: hook wiring/drift, settings JSON, CRLF hooks, LSP binaries (read-only)
+python3 e4_doctor.py [--project <project-root>] [--fix | --force]
 ```
 
 Wrappers delegate to the Python tools. **Windows (this environment) — use PowerShell:**
@@ -70,6 +73,7 @@ Wrappers delegate to the Python tools. **Windows (this environment) — use Powe
 .\automation\powershell\Ai-Memory.ps1 dashboard <project-root>
 .\automation\powershell\Ai-Memory.ps1 archive <project-root>
 .\automation\powershell\Ai-Memory.ps1 sync
+.\automation\powershell\Ai-Memory.ps1 doctor [<project-root>] [--fix]
 ```
 
 The wrappers read `AI_VAULT`, `AI_MEMORY_PYDIR`, and `AI_PROJECTS_ROOT` from the environment; set these or edit the script defaults before running.

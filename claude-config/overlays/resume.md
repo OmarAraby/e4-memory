@@ -1,11 +1,16 @@
 ---
 # e4 — forged by Omar Araby & contributors
 description: "[e4] Re-read project memory and summarize where we left off"
-allowed-tools: Read, Bash(ls:*), Bash(git status:*), Bash(git log:*), Bash(python3:*), Bash(python:*)
+argument-hint: [full]
+allowed-tools: Read, Bash(ls:*), Bash(git status:*), Bash(python3:*)
+model: sonnet
 ---
-<!-- region:regen-fallback -->
-the SessionStart hook regenerates it next session
-<!-- /region:regen-fallback -->
-<!-- region:scripts-dir -->
-!`python3 -c "import os; print(os.environ.get('AI_MEMORY_PYDIR') or os.path.join(os.environ.get('AI_VAULT') or os.path.expanduser('~/AI-Vault'), 'automation', 'python'))"`
-<!-- /region:scripts-dir -->
+<!-- region:summary -->
+the hook's "Project memory — e4" block
+<!-- /region:summary -->
+<!-- region:full -->
+`$ARGUMENTS` is not `full`
+<!-- /region:full -->
+<!-- region:status -->
+`python3 .claude/hooks/e4.py status --project .`
+<!-- /region:status -->

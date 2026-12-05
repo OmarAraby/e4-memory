@@ -34,9 +34,9 @@ class ClaudeHooksTest(unittest.TestCase):
     def test_sessionStart_withMemory_injectsSummary(self):
         r = self.hook("session_start.sh", '{"source":"startup"}')
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("Project Memory (auto-loaded)", r.stdout)
+        self.assertIn("Project memory — e4", r.stdout)
         self.assertIn("### Last session", r.stdout)
-        self.assertIn("-000000-init.md", r.stdout)
+        self.assertIn("-000000-init", r.stdout)
         self.assertTrue((self.proj / ".ai-memory" / "active-tasks.md").is_file())
 
     def test_sessionStart_onlyAiVaultSet_findsGeneratorViaVault(self):
@@ -52,7 +52,7 @@ class ClaudeHooksTest(unittest.TestCase):
     def test_injectedScriptsDir_resolvesEnvInOrder(self):
         # The exact `!` command Claude Code runs; it must always exit 0 (a failing `!` command
         # aborts the whole slash command silently), so the fallback lives inside Python.
-        cmd = (ROOT / "claude-config/.claude/commands/e4/resume.md").read_text(encoding="utf-8")
+        cmd = (ROOT / "claude-config/.claude/commands/e4/init.md").read_text(encoding="utf-8")
         code = re.search(r'!`python3 -c "([^"]*AI_MEMORY_PYDIR[^"]*)"`', cmd).group(1)
         base = {k: v for k, v in os.environ.items()
                 if k not in ("AI_MEMORY_PYDIR", "AI_VAULT", "HOME", "USERPROFILE")}
@@ -71,9 +71,12 @@ class ClaudeHooksTest(unittest.TestCase):
         # Claude Code silently drops a whole slash command when one `!` command exits non-zero
         # (verified headless: `git log` in a repo with no commits emptied /e4:end-session).
         cmds = ROOT / "claude-config/.claude/commands/e4"
+        # Inline !`cmd` lines, and ```! blocks (which call the always-exit-0 e4.py launcher).
         injected = [(f.name, c) for f in sorted(cmds.glob("*.md"))
-                    for c in re.findall(r"(?<=\s)!`([^`]+)`", f.read_text(encoding="utf-8"))]
-        self.assertGreater(len(injected), 5)
+                    for c in (re.findall(r"(?<=\s)!`([^`]+)`", f.read_text(encoding="utf-8"))
+                              + re.findall(r"(?m)^```!\n(.*?)^```$", f.read_text(encoding="utf-8"), re.S))]
+        self.assertGreaterEqual(len(injected), 5)
+        env_extra = {"AI_MEMORY_PYDIR": str(PYDIR)}
         with tempfile.TemporaryDirectory() as tmp:
             no_git, fresh, committed = (Path(tmp) / n for n in ("no-git", "fresh", "committed"))
             for d in (no_git, fresh, committed):
@@ -87,9 +90,11 @@ class ClaudeHooksTest(unittest.TestCase):
             subprocess.run(["git", "add", "a.txt"], cwd=committed, env=env, check=True)
             subprocess.run(["git", "commit", "-qm", "a"], cwd=committed, env=env, check=True)
             for d in (no_git, fresh, committed):
+                (d / ".claude" / "hooks").mkdir(parents=True)
+                shutil.copy(HOOKS / "e4.py", d / ".claude" / "hooks" / "e4.py")
                 for name, command in injected:
-                    r = subprocess.run([BASH, "-c", command], cwd=d, env=env,
-                                       capture_output=True, text=True)
+                    r = subprocess.run([BASH, "-c", command.replace("$ARGUMENTS", "x")], cwd=d,
+                                       env={**env, **env_extra}, capture_output=True, text=True)
                     self.assertEqual(r.returncode, 0, f"{name} in {d.name}: {command}")
 
     def test_sessionStart_withoutMemory_suggestsInit(self):

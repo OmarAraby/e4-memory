@@ -64,6 +64,7 @@ under `.claude/commands/e4/` (so the namespace — and the credit — travels wi
 | `/e4:resume` | Re-read memory in order and post a Resume Summary |
 | `/e4:new-task <title>` | Create a tracked `tasks/TASK-<timestamp>-<slug>.md`; `active-tasks.md` regenerates from it |
 | `/e4:end-session` | The workhorse — pull live `git` state, write a new `sessions/` file, update progress/tasks/decisions |
+| `/e4:pr [create] [note]` | Draft the PR description from commits, tasks, sessions and ADRs; `create` pushes and opens (or updates) the PR |
 
 ## Hooks (the "doesn't rely on the model" guarantee — Claude Code)
 
@@ -71,7 +72,7 @@ Wired in `.claude/settings.json`:
 
 - **SessionStart** → injects the current memory summary into context on every open/resume.
 - **SessionEnd** → drops a breadcrumb if you forgot `/e4:end-session`, then archives + refreshes the daily roll-up.
-- **Stop** → a one-time gentle nudge to save when there's uncommitted work and no log entry yet.
+- **Stop** → a one-time gentle nudge to save when there's uncommitted work and no log entry yet; and, when a change adds a new dependency (package, project reference, compose image) without an ADR, one line offering to record it in `decisions.md` (version bumps are ignored).
 
 A `SessionEnd` hook can't write an intelligent summary (the model is already done) — that's why the summary is a *command* and the load/backstop are *hooks*.
 
@@ -117,11 +118,37 @@ Dependency-free Python (stdlib only), with Bash + PowerShell wrappers.
 | Archive done tasks | `python automation/python/archive_completed_tasks.py --project <repo> --vault $AI_VAULT --infer` |
 | Project dashboard | `python automation/python/create_dashboard.py --vault $AI_VAULT --project <repo>` |
 | Rebuild master index | `python automation/python/create_dashboard.py --vault $AI_VAULT --rebuild-index --projects-root $AI_PROJECTS_ROOT` |
+| New task / change status | `python automation/python/e4_task.py new "Title"` · `... set-status <TASK-id> in-progress --note "..."` |
+| Session-file draft | `python automation/python/e4_session.py draft --note "..."` |
+| Health check | `python automation/python/e4_doctor.py [--project <repo>] [--fix \| --force]` |
+| PR facts sheet (used by `/e4:pr` / `e4-pr`) | `python automation/python/e4_pr.py facts [--project <repo>] [--base main]` |
 | Validate memory + agent wiring | `python automation/python/validate_memory.py --project <repo> --agents` |
 | Regenerate Claude commands from skills | `python automation/python/sync_agent_adapters.py` (`--check` to detect drift) |
-| Run the test suite | `python -m unittest discover -s tests` |
+| Run the tests | `python -m unittest discover -s tests` · `python automation/python/smoke_test.py` (temp dir, touches nothing real) |
 
-Windows wrappers: `automation/powershell/Ai-Memory.ps1 {daily|dashboard|archive|sync}`.
+Windows wrappers: `automation/powershell/Ai-Memory.ps1 {daily|dashboard|archive|sync|doctor}`.
+
+### `e4_doctor.py` — health check
+
+Run it after installing or updating e4, or when a hook misbehaves. It checks `~/.claude` and the
+project (default: the current directory) and prints one `PASS`/`WARN`/`FAIL` line per finding;
+the exit code is 1 if anything FAILs.
+
+| Check | Catches |
+|---|---|
+| tools | `git`/`python3`/`bash` missing, or `bash` resolving to WSL instead of Git Bash |
+| settings | a `settings.json` that isn't valid JSON (Claude Code silently ignores the whole file) |
+| hook wiring | the same hook registered more than once (user + project), or a registered script that doesn't exist |
+| hook drift | installed hooks that differ from this repo, traced to the commit/branch they came from |
+| line endings | CRLF `.sh` hooks (bash fails on them) |
+| lsp | an enabled LSP plugin whose server binary (e.g. `csharp-ls`) isn't on PATH |
+| env / project | `AI_*` vars pointing to missing paths; a project wiring e4 hooks without `.ai-memory/` |
+
+`--fix` converts CRLF hooks to LF and updates installed hooks that are an **older version from this
+checkout's history**. A hook that matches an unmerged branch or no commit at all may be newer, so
+it is only reported; `--force` overwrites those too. Every overwritten file is backed up to
+`~/.claude/hooks/backup-<timestamp>/`. Settings files are never edited.
+Tests: `python automation/python/test_e4_doctor.py`, `python automation/python/test_e4_pr.py`.
 
 ## Repository layout
 
@@ -133,7 +160,7 @@ Windows wrappers: `automation/powershell/Ai-Memory.ps1 {daily|dashboard|archive|
 | `claude-config/.claude/` | Claude Code adapter: generated `e4` commands, hooks, `settings.json` (install per-project) |
 | `claude-config/overlays/` | Claude-only parts merged into the generated commands |
 | `copilot-config/.github/` | optional Copilot pointer to `AGENTS.md` |
-| `project-template/` | per-project `.ai-memory/` starter + `AGENTS.md` contract + thin `CLAUDE.md` |
+| `project-template/` | per-project `.ai-memory/` starter + the slim (~300-word) `AGENTS.md` contract + thin `CLAUDE.md`; long-form rules in `docs/WORKFLOW.md` |
 | `tests/` | stdlib `unittest` suite |
 | `docs/` | `agent-setup.md`, `architecture/`, `WORKFLOW.md`, `OBSIDIAN-INTEGRATION.md`, `COMMANDS-AND-HOOKS.md` |
 

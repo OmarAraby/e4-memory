@@ -17,7 +17,7 @@ definitions were the Claude slash commands, so no other agent could use the syst
 | Persistent memory | `.ai-memory/` markdown in each repo (`project-template/.ai-memory/`, `init_project_memory.py`) | Portable |
 | Obsidian knowledge base | `User/ Knowledge/ Templates/ DailyLogs/ Projects/ Archive/`, `docs/OBSIDIAN-INTEGRATION.md` | Portable (a few "Claude:" wordings) |
 | Agent instructions | `project-template/CLAUDE.md` (the only contract) | Claude-specific *file*, mostly portable *content* |
-| Workflows | `claude-config/.claude/commands/e4/*.md` (`/e4:init`, `resume`, `new-task`, `end-session`) | Claude-specific (`!` injection, `$ARGUMENTS`, `/e4:` namespace), portable logic |
+| Workflows | `claude-config/.claude/commands/e4/*.md` (`/e4:init`, `resume`, `new-task`, `end-session`, `pr`) | Claude-specific (`!` injection, `$ARGUMENTS`, `/e4:` namespace), portable logic |
 | Hooks | `claude-config/.claude/hooks/*.sh` + `settings.json` (SessionStart/SessionEnd/Stop, PreToolUse guard) | Claude-specific |
 | Automation | `automation/python/*.py` (stdlib), bash/PowerShell wrappers | Portable (the init stub writes `CLAUDE.md`) |
 | Validation/tests | none (`CONTRIBUTING.md`: "no test suite") | — |
@@ -43,7 +43,7 @@ flowchart TB
     Vault["Obsidian vault<br/>User/ Knowledge/ Templates/<br/>DailyLogs/ Projects/ Archive/"]
     Mem[".ai-memory/ (per repo, committed)<br/>onboarding · context · architecture<br/>decisions · progress · tasks/ · sessions/"]
     Contract["AGENTS.md<br/>(operating contract)"]
-    Skills[".agents/skills/e4-*/SKILL.md<br/>(init · resume · new-task · end-session)"]
+    Skills[".agents/skills/e4-*/SKILL.md<br/>(init · resume · new-task · end-session · pr)"]
     Py["automation/python<br/>init · status · validate · daily · archive · dashboard"]
   end
 
@@ -83,11 +83,17 @@ generated from the core.
 | Operating contract | `project-template/AGENTS.md` | no (`CLAUDE.md` imports it) | — |
 | Workflow logic | `agents-config/.agents/skills/e4-*/SKILL.md` | no | — |
 | Claude-only workflow bits | `claude-config/overlays/<name>.md` | no | — |
-| `claude-config/.claude/commands/e4/{init,resume,new-task,end-session}.md` | skill + overlay | **yes** — never hand-edit | `python automation/python/sync_agent_adapters.py` |
+| `claude-config/.claude/commands/e4/{init,resume,new-task,end-session,pr}.md` | skill + overlay | **yes** — never hand-edit | `python automation/python/sync_agent_adapters.py` |
 | `.ai-memory/active-tasks.md` | `.ai-memory/tasks/*.md` | yes (unchanged) | `generate_status.py` |
 | `Projects/*.md` dashboards | each repo's `.ai-memory/` | yes (unchanged) | `create_dashboard.py` |
 
 `sync_agent_adapters.py --check` (also run by the test suite) fails when a generated command is stale.
+
+Bookkeeping never lives in the workflow text: task IDs and status (`e4_task.py`), session-file drafts
+(`e4_session.py`) and PR facts (`e4_pr.py`) are scripts every agent calls. The skills call them from
+`$AI_MEMORY_PYDIR`; the Claude overlays inject their output up front through the
+`.claude/hooks/e4.py` launcher (which resolves the same variables) and pin a cheaper `model:`.
+`AGENTS.md` stays a ~300-word contract because Claude Code imports it into every turn.
 
 #### Why generate the Claude commands instead of pointing at the skill?
 Claude Code does not load `.agents/skills/`, and its commands must keep working when installed
@@ -119,7 +125,7 @@ sequenceDiagram
     A->>M: SessionStart hook: regenerate active-tasks.md, inject summary
   end
   A->>M: e4-resume: read onboarding → context → architecture →<br/>active-tasks → progress → newest sessions/ file → decisions index
-  A-->>Dev: Resume Summary (≤8 lines)
+  A-->>Dev: Resume Summary (≤7 lines)
   Note over A: Work
   A->>M: check decisions.md before architectural changes
   A->>M: update tasks/<id>.md checkpoints

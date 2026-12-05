@@ -10,4 +10,4 @@ at the repository root — follow it. In short:
 - Never hand-edit `.ai-memory/active-tasks.md` (generated) or an existing `sessions/` file (immutable).
 - Before ending, run the `e4-end-session` skill to write a new `sessions/` file.
 
-The e4 workflows are Agent Skills in `.agents/skills/` (`e4-resume`, `e4-end-session`, `e4-new-task`, `e4-init`).
+The e4 workflows are Agent Skills in `.agents/skills/` (`e4-resume`, `e4-end-session`, `e4-new-task`, `e4-pr`, `e4-init`).

@@ -52,8 +52,9 @@ class SyncAgentAdaptersTest(unittest.TestCase):
     def test_generatedCommands_keepClaudeOnlyFeatures(self):
         cmds = ROOT / "claude-config" / ".claude" / "commands" / "e4"
         end = (cmds / "end-session.md").read_text(encoding="utf-8")
-        self.assertIn('!`git status --short 2>/dev/null || echo', end)
-        self.assertIn('"$ARGUMENTS"', end)
+        # Facts come from e4_session.py via the launcher; $ARGUMENTS only through a quoted heredoc.
+        self.assertIn("```!\npython3 .claude/hooks/e4.py session draft --note - <<'E4_ARGS'\n$ARGUMENTS\nE4_ARGS\n```", end)
+        self.assertRegex(end, r"(?m)^model: ")
         init = (cmds / "init.md").read_text(encoding="utf-8")
         self.assertIn("session_start.sh", init)
         self.assertIn("@AGENTS.md", init)

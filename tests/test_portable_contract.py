@@ -67,9 +67,12 @@ class PortableContractTest(unittest.TestCase):
                 continue
             text = f.read_text(encoding="utf-8")
             # Verified headless: `${VAR:-x}`, `$VAR` and a failing `printenv` all make Claude Code
-            # drop the whole command; a python3 one-liner that always exits 0 works.
-            self.assertIn(" !`python3 -c \"import os; print(os.environ.get('AI_MEMORY_PYDIR')", text, f.name)
+            # drop the whole command. Scripts are reached through the .claude/hooks/e4.py launcher
+            # (it resolves AI_MEMORY_PYDIR / AI_VAULT itself) or a python3 one-liner that always exits 0.
+            self.assertTrue("python3 .claude/hooks/e4.py " in text
+                            or " !`python3 -c \"import os; print(os.environ.get('AI_MEMORY_PYDIR')" in text, f.name)
             self.assertNotIn("${AI_", text, f.name)
+            self.assertNotIn('"$ARGUMENTS"', text.split("```!", 1)[-1] if "```!" in text else "", f.name)
             self.assertRegex(text, r"(?m)^allowed-tools: .*Bash\(python3:\*\)", f.name)
 
     def test_scripts_checkedOutWithLfLineEndings(self):

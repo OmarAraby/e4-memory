@@ -3,12 +3,13 @@
 description: "[e4] Scaffold .ai-memory/ and CLAUDE.md for this project"
 argument-hint: [project name (optional)]
 allowed-tools: Bash(python3:*), Bash(python:*), Bash(ls:*), Bash(test:*), Bash(cat:*), Bash(mkdir:*), Bash(cp:*), Read, Write, Edit
+model: haiku
 ---
 <!-- region:args -->
 "$ARGUMENTS"
 <!-- /region:args -->
 <!-- region:detect-extra -->
-, `./.claude/hooks/`, hooks in `./.claude/settings.json`, `CLAUDE.md` (and its `@AGENTS.md` import line)
+, every hook file listed in step 7a under `./.claude/hooks/`, hooks in `./.claude/settings.json`, `CLAUDE.md` (and its `@AGENTS.md` import line)
 <!-- /region:detect-extra -->
 <!-- region:agent-steps -->
 ### 7a — Install the auto-load hooks (PER-PROJECT)
@@ -21,14 +22,19 @@ Find the hook source (first match wins):
 - `<e4 vault>/claude-config/.claude/`
 - `./scripts/.claude/`
 
-If a source is found AND `./.claude/hooks/` does not already exist:
-1. Copy `hooks/session_start.sh`, `hooks/session_end.sh`, `hooks/stop_reminder.sh` into `./.claude/hooks/`.
+If a source is found:
+1. Copy each of these into `./.claude/hooks/` **only if that file is missing** (never overwrite):
+   `session_start.sh`, `session_end.sh`, `stop_reminder.sh`, `e4.py` (the launcher the `/e4:*`
+   commands call), `context_nudge.py`, `read_guard.py`, `adr_nudge.py`.
 2. Install the hooks config into `./.claude/settings.json`:
-   - If `settings.json` does NOT exist, copy the source `settings.json` (it contains the SessionStart/SessionEnd/Stop block).
-   - If it DOES exist, merge only the `hooks` key in — never overwrite other keys (e.g. `permissions`). Leave any `settings.local.json` untouched.
+   - If `settings.json` does NOT exist, copy the source `settings.json`.
+   - If it DOES exist, add each source hook entry whose script (e.g. `adr_nudge.py`) is not yet
+     referenced under the same event — append it to that event's array, creating the event if
+     needed. Never overwrite other keys (e.g. `permissions`) or change existing hook entries.
+     Leave any `settings.local.json` untouched.
 3. Tell the user (Windows): the hooks run via **Git Bash** (`bash`) and call **`python3`** — both must be on PATH.
 
-If `./.claude/hooks/` already exists, skip (don't clobber). If no hook source is found, tell the user where the hooks live and continue without failing.
+If no hook source is found, tell the user where the hooks live and continue without failing.
 
 ### 7b — Install CLAUDE.md
 Claude Code reads `AGENTS.md` on its own only when the project has **no** `CLAUDE.md`, so the

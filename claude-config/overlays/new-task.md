@@ -1,18 +1,20 @@
 ---
 # e4 — forged by Omar Araby & contributors
 description: "[e4] Create a new task with a collision-free ID; active-tasks.md regenerates from it"
-argument-hint: <short task title>
-allowed-tools: Bash(date:*), Bash(python3:*), Bash(python:*), Bash(ls:*), Read, Write, Edit
+argument-hint: <short task title> [-- extra detail]
+allowed-tools: Bash(python3:*), Read, Edit
+model: haiku
 ---
 <!-- region:args -->
 $ARGUMENTS
 <!-- /region:args -->
-<!-- region:stamp -->
-!`date "+%Y%m%d-%H%M%S"`
-<!-- /region:stamp -->
-<!-- region:regen-fallback -->
-the SessionStart hook regenerates it next session
-<!-- /region:regen-fallback -->
-<!-- region:scripts-dir -->
-!`python3 -c "import os; print(os.environ.get('AI_MEMORY_PYDIR') or os.path.join(os.environ.get('AI_VAULT') or os.path.expanduser('~/AI-Vault'), 'automation', 'python'))"`
-<!-- /region:scripts-dir -->
+<!-- region:create -->
+The task file has already been created by `e4_task.py` (timestamp ID, template, `status: todo`,
+`active-tasks.md` regenerated):
+
+```!
+python3 .claude/hooks/e4.py task new - <<'E4_ARGS'
+$ARGUMENTS
+E4_ARGS
+```
+<!-- /region:create -->

@@ -40,7 +40,7 @@ python ~/AI-Vault/automation/python/init_project_memory.py <repo> --name "MyApp"
 python ~/AI-Vault/automation/python/validate_memory.py --project <repo> --agents
 ```
 
-This creates `.ai-memory/`, `AGENTS.md`, and `.agents/skills/e4-{init,resume,new-task,end-session}/`.
+This creates `.ai-memory/`, `AGENTS.md`, and `.agents/skills/e4-{init,resume,new-task,end-session,pr}/`.
 It never overwrites an existing file unless you pass `--force`. Then:
 
 - add `.ai-memory/active-tasks.md` to the repo's `.gitignore` (generated view);

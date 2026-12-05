@@ -26,10 +26,10 @@ class InitProjectMemoryTest(unittest.TestCase):
         self.assertFalse((self.proj / "AGENTS.md").exists())
         self.assertFalse((self.proj / ".agents").exists())
 
-    def test_init_claudeMdOnly_keepsLegacyStub(self):
+    def test_init_claudeMdOnly_writesStandaloneSlimContract(self):
         self.init("--with-claude-md")
         text = (self.proj / "CLAUDE.md").read_text(encoding="utf-8")
-        self.assertIn("Replace this stub", text)
+        self.assertIn("Operating contract for Claude Code", text)
         self.assertNotIn("@AGENTS.md", text)
 
     def test_init_agentsAndClaude_claudeImportsAgents(self):
