@@ -17,6 +17,9 @@ shared file, which is why parallel branches never produce merge conflicts on mem
   ends without `/e4:end-session`. A breadcrumb is a placeholder — the next session should
   reconstruct the details from `git log` and write a proper file.
 - **Never edit an existing session file.** History is immutable; corrections go in a new session.
+- **Compaction**: `/e4:compact` folds whole older months into `../digests/YYYY-MM.md` and moves
+  those files to `../archive/sessions/YYYY-MM/` (never deleted; `/e4:recall` still searches them).
+  The newest sessions are never touched.
 
 Every entry must carry a **TL;DR** — it is the anchor `/e4:resume` and the `SessionStart` hook
 read to rebuild context. A file without one is treated as incomplete.

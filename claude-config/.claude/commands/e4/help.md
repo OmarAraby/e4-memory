@@ -34,6 +34,7 @@ Type them as shown here; Copilot and Cursor run the same workflows as the `e4-<n
 | `/e4:pr [create] [note]` | Writes the PR description from commits and memory; `create` pushes and opens it | The branch is ready for review |
 | `/e4:recall <keywords>` | Keyword search over past sessions, ADRs and tasks | "Why did we...?", "did we ever...?", before re-deciding something |
 | `/e4:sync-base [branch]` | Merges the latest base branch (main/master/develop) into this branch | Your branch is behind main, or you just switched branches |
+| `/e4:compact [status] [YYYY-MM]` | Folds old session files into one short digest per month and archives them | `sessions/` has piled up, or the session start suggests it |
 | `/e4:help [name]` | Shows this reference, or one section of it | You forgot a command, an option or what a hook does |
 
 ## Hooks
@@ -100,11 +101,12 @@ TL;DRs; the agent writes What / Why / Testing / Docs to `.git/e4/PR_BODY.md`.
 Examples: `/e4:pr`, `/e4:pr create`, `/e4:pr create closes #42`.
 
 ### /e4:recall <keywords>
-Searches memory instead of loading it: ranks session files, ADR sections and task files and prints
+Searches memory instead of loading it: ranks session files (archived ones too), monthly digests,
+ADR sections and task files and prints
 the top results with `path:line` and their best lines. Read-only.
 - `word` also matches longer words it starts (`auth` finds `authentication`).
 - `"exact phrase"` must appear; `-word` drops results that contain it.
-- Script options: `--in sessions|adrs|tasks`, `--limit N`.
+- Script options: `--in sessions|digests|adrs|tasks`, `--limit N`.
 Examples: `/e4:recall postgres migration`, `/e4:recall "refresh token" -cookie`,
 `ai-memory.sh recall --in adrs cache`.
 
@@ -119,6 +121,19 @@ changes block it (unless `autostash`), conflicts are aborted at once with the fi
 - `hook on|off` installs or removes the git `post-checkout` hook that syncs on every branch switch.
 Examples: `/e4:sync-base`, `/e4:sync-base develop`, `/e4:sync-base autostash`, `/e4:sync-base hook on`.
 
+### /e4:compact [status] [YYYY-MM ...]
+Shrinks saved memory (not the conversation: that is the agent's own compact). Folds every session
+file of an older month into `digests/YYYY-MM.md`: TL;DR, outcomes, decisions, gotchas, still open.
+Play-by-play and items settled later are dropped.
+- A month is ready when it is before this month and holds none of the newest 10 sessions.
+- The script drafts the digest and prints the sessions condensed; the agent fills it; `apply`
+  moves the originals to `archive/sessions/YYYY-MM/` (never deletes). Recall still searches them.
+- At most 3 months per run. `status` only reports. Name months to pick them.
+- Script options: `status|draft|apply`, `--keep N`, `--month YYYY-MM`, `--max-months N`.
+- Commit `digests/` and `archive/` afterwards. Session start suggests it at `E4_COMPACT_AT` files.
+Examples: `/e4:compact`, `/e4:compact status`, `/e4:compact 2026-03 2026-04`,
+`ai-memory.sh compact apply`.
+
 ### /e4:help [name]
 Shows this reference. No name: the Commands and Hooks tables. A name: that section only.
 `all`: everything. Terminal: `ai-memory.sh help [name]` (Windows: `Ai-Memory.ps1 help [name]`).
@@ -129,7 +144,9 @@ Examples: `/e4:help`, `/e4:help sync-base`, `/e4:help read_guard`, `/e4:help set
 ### session_start.sh
 SessionStart on startup, resume and clear. Regenerates `active-tasks.md`, then prints a compact
 resume (~250 tokens): phase, health, task counts, the current task, and the TL;DR and next actions
-of the newest saved session. That output is the resume, so the agent does not re-read memory.
+of the newest saved session, plus the TL;DR and Still open of the newest digest. That output is
+the resume, so the agent does not re-read memory. Suggests `/e4:compact` once `sessions/` holds
+`E4_COMPACT_AT` files.
 Flags a newest session that is only an auto-breadcrumb or an unfilled draft.
 
 ### session_end.sh
@@ -197,6 +214,7 @@ Environment variables (set in your shell profile):
 | `E4_BASE_BRANCH` | (auto) | Base branch for `/e4:sync-base` |
 | `E4_BASE_REMOTE` | origin | Remote `/e4:sync-base` fetches from |
 | `E4_SYNC_BASE_SKIP` | (unset) | `1` skips the post-checkout sync once |
+| `E4_COMPACT_AT` | 40 | Session files before session start suggests `/e4:compact`; `0` = never |
 
 Per-clone git config (`git config <key> <value>`):
 
@@ -223,6 +241,7 @@ Terminal entry points: `automation/bash/ai-memory.sh <cmd>` or
 | `migrate [project] [--dry-run]` | Renames a legacy `.ai-memory/` to `.e4-memory/` (no project: every repo) |
 | `recall [--project P] <keywords>` | Same search as `/e4:recall` |
 | `sync-base [status\|set-base B\|install-hook\|uninstall-hook]` | Same as `/e4:sync-base` |
+| `compact [status\|draft\|apply]` | Same bookkeeping as `/e4:compact` (the digests themselves need an agent) |
 | `help [name]` | Prints this reference |
 
 Other scripts: `init_project_memory.py <project> --name N` (what `/e4:init` runs),

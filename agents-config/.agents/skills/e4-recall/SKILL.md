@@ -18,7 +18,9 @@ where `<scripts dir>` is
 <!-- adapter:scripts-dir -->`$AI_MEMORY_PYDIR` if set, else `$AI_VAULT/automation/python` if `AI_VAULT` is set, else `~/AI-Vault/automation/python` (read the variables with `echo "$AI_MEMORY_PYDIR" "$AI_VAULT"`; PowerShell: `$env:AI_MEMORY_PYDIR`, `$env:AI_VAULT`)<!-- /adapter:scripts-dir -->.
 Quote the path (it may contain spaces); on Windows try `python` if `python3` is missing. If the
 script isn't found, tell the user to set `AI_MEMORY_PYDIR` to `<e4 vault>/automation/python` and stop.
-Add `--in sessions`, `--in adrs` or `--in tasks` to narrow it, `--limit N` for more results.
+Add `--in sessions`, `--in digests`, `--in adrs` or `--in tasks` to narrow it, `--limit N` for more
+results. Sessions include the ones `e4-compact` archived under `archive/sessions/`; `digests` are
+its monthly summaries.
 <!-- /adapter:search -->
 
 Query syntax: plain words (a word also matches longer words it starts, so `auth` finds

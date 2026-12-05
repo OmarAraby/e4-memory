@@ -89,6 +89,12 @@ def check_memory(mem: Path, rep: Report, check_links: bool) -> None:
     else:
         rep.error("missing .e4-memory/sessions/")
 
+    digests = mem / "digests"
+    for f in sorted(digests.glob("*.md")) if digests.is_dir() else []:
+        if "e4:fill" in f.read_text(encoding="utf-8-sig", errors="ignore"):
+            rep.warn(f"digests/{f.name} still has e4:fill placeholders - finish /e4:compact, then run "
+                     "e4_compact.py apply")
+
     tasks = mem / "tasks"
     for f in sorted(tasks.glob("*.md")) if tasks.is_dir() else []:
         if f.name.upper() == "README.MD":

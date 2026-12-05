@@ -17,6 +17,7 @@ If you extend or fix these commands, **sign your work** — add a line below.
 - `/e4:pr` — write (and optionally open) the PR description from commits + memory
 - `/e4:recall` — keyword search over past sessions, ADRs and tasks
 - `/e4:sync-base` — pull the latest base branch into the current branch (optional hook on every switch)
+- `/e4:compact` — fold older months of session files into short digests and archive the originals
 - `/e4:help` — the reference for every command, hook, setting and script (`/e4:help <name>` for one)
 
 ## How to add yourself
