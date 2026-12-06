@@ -6,7 +6,8 @@ dirty, it blocks the stop once and asks Claude to end with a suggested Conventio
 message. It never commits — committing stays an explicit user request.
 
 "Changed files this turn" = an Edit/Write/MultiEdit/NotebookEdit tool call since the last real
-user prompt (read from the transcript), or a shell call that changed the working-tree
+user prompt (read from the transcript) on a file inside this repo that git doesn't ignore — edits to
+files outside the repo (e.g. ~/.claude config) don't count — or a shell call that changed the working-tree
 fingerprint since the previous Stop. Stays silent if the reply already ends with a suggestion
 (text after the turn's last change has `git commit -m` or a "Suggested commit" heading). Fail-open: any error -> exit 0.
 Stdlib only.
@@ -60,6 +61,28 @@ def fingerprint(cwd, status):
         except OSError:
             pass
     return h.hexdigest()
+
+
+def edit_targets(blocks):
+    """Paths the turn's edit-tool calls wrote to; "" when a call names no path."""
+    for b in blocks:
+        if b.get("type") == "tool_use" and b.get("name") in EDIT_TOOLS:
+            inp = b.get("input") or {}
+            yield inp.get("file_path") or inp.get("notebook_path") or ""
+
+
+def in_repo(top, path):
+    """True if path is inside the repo at top and not git-ignored, i.e. it could be committed."""
+    if not path:
+        return True  # unknown target: assume it counts rather than miss a real change
+    full = os.path.normcase(os.path.realpath(os.path.expanduser(path)))
+    root = os.path.normcase(os.path.realpath(top))
+    try:
+        if os.path.commonpath([full, root]) != root:
+            return False
+    except ValueError:  # different drives on Windows
+        return False
+    return git(top, "check-ignore", "-q", full)[0] != 0  # 0 = ignored
 
 
 def is_real_prompt(entry):
@@ -138,7 +161,7 @@ def main():
         current = fingerprint(top, status)
         blocks = read_turn(payload.get("transcript_path") or "")
         tools = None if blocks is None else {b.get("name") for b in blocks if b.get("type") == "tool_use"}
-        edited = bool(tools and tools & EDIT_TOOLS)
+        edited = bool(blocks) and any(in_repo(top, p) for p in edit_targets(blocks))
         shelled = tools is None or bool(tools & SHELL_TOOLS)
         # Shell-made changes count only if the tree differs from what we saw at the last Stop.
         changed = edited or (shelled and previous is not None and current != previous)
