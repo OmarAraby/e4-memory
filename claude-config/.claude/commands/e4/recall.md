@@ -21,7 +21,7 @@ E4_ARGS
 ```
 
 To narrow or widen it, run `python3 .claude/hooks/e4.py recall --project . --in adrs -- "<keywords>"`
-(`--in sessions|adrs|tasks`, `--limit N`).
+(`--in sessions|digests|adrs|tasks`, `--limit N`).
 
 Query syntax: plain words (a word also matches longer words it starts, so `auth` finds
 `authentication`), `"exact phrase"`, and `-word` to drop results containing it.

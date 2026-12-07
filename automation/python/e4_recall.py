@@ -3,13 +3,14 @@
 e4_recall.py — Keyword search over a project's memory, so an agent reads only what matches instead
 of loading every session, ADR and task.
 
-Owns: splitting .e4-memory/ into searchable units (one per session file, one per ADR section of
+Owns: splitting .e4-memory/ into searchable units (one per session file, archived ones under
+archive/sessions/ included, one per monthly digest in digests/, one per ADR section of
 decisions.md, one per task file, one per entry of a legacy session-log.md), ranking them for the
 query, and printing short snippets with `path:line` so the agent can open just those lines.
 Read-only: it never writes to the memory folder. Respects the legacy .ai-memory/ fallback.
 
 Usage:
-    python3 e4_recall.py [--project PATH] [--in sessions|adrs|tasks]... [--limit N] [--] <query...>
+    python3 e4_recall.py [--project PATH] [--in sessions|digests|adrs|tasks]... [--limit N] [--] <query...>
 
 Query: words (case-insensitive; a word also matches longer words it starts, so `auth` finds
 `authentication`), "quoted phrases", and -word to exclude units containing it.
@@ -30,7 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from e4_memdir import memory_dir  # noqa: E402  (sibling module, path set above)
 
-KINDS = ("sessions", "adrs", "tasks")
+KINDS = ("sessions", "digests", "adrs", "tasks")
 DEFAULT_LIMIT = 8
 SNIPPETS_PER_HIT = 2
 SNIPPET_WIDTH = 160
@@ -52,7 +53,7 @@ _HEADING = re.compile(r"^#{1,6}\s+(.+)$", re.MULTILINE)
 
 @dataclass
 class Unit:
-    kind: str           # sessions | adrs | tasks
+    kind: str           # sessions | digests | adrs | tasks
     path: Path
     line: int           # 1-based line of the unit's first line in its file
     title: str
@@ -135,19 +136,27 @@ def _first_heading(text: str, fallback: str) -> str:
     return m.group(1).strip() if m else fallback
 
 
+def _tldr_unit(kind: str, p: Path) -> Unit:
+    text = _read(p)
+    tldr = re.search(r"(?im)^\**\s*TL;?DR\**\s*:?\**\s*(.*)$", text)
+    title = tldr.group(1).strip() if tldr else ""
+    if not title or title.startswith("<!--"):  # unfilled draft or auto-breadcrumb
+        title = p.stem
+    return Unit(kind, p, 1, title, _blank_frontmatter(text), p.name)
+
+
 def session_units(mem: Path) -> list[Unit]:
+    """Live sessions/ files plus the ones /e4:compact archived under archive/sessions/<month>/."""
     units = []
-    sessions = mem / "sessions"
-    if sessions.is_dir():
-        for p in sorted(sessions.glob("*.md")):
-            if p.name.lower() == "readme.md":
-                continue
-            text = _read(p)
-            tldr = re.search(r"(?im)^\**\s*TL;?DR\**\s*:?\**\s*(.*)$", text)
-            title = tldr.group(1).strip() if tldr else ""
-            if not title or title.startswith("<!--"):  # unfilled draft or auto-breadcrumb
-                title = p.stem
-            units.append(Unit("sessions", p, 1, title, _blank_frontmatter(text), p.name))
+    files = []
+    if (mem / "sessions").is_dir():
+        files += (mem / "sessions").glob("*.md")
+    if (mem / "archive" / "sessions").is_dir():
+        files += (mem / "archive" / "sessions").rglob("*.md")
+    for p in sorted(files, key=lambda f: f.name):
+        if p.name.lower() == "readme.md":
+            continue
+        units.append(_tldr_unit("sessions", p))
     legacy = mem / "session-log.md"
     if legacy.is_file():  # pre-Tier-2 repos: one file, one `## ` entry per session (newest last)
         text = _read(legacy)
@@ -157,6 +166,14 @@ def session_units(mem: Path) -> list[Unit]:
             units.append(Unit("sessions", legacy, _line_of(text, m.start()), m.group(1).strip(),
                               text[m.start():end], f"0-log-{i:05d}"))
     return units
+
+
+def digest_units(mem: Path) -> list[Unit]:
+    """One unit per monthly digest written by /e4:compact (digests/YYYY-MM.md)."""
+    d = mem / "digests"
+    if not d.is_dir():
+        return []
+    return [_tldr_unit("digests", p) for p in sorted(d.glob("*.md")) if p.name.lower() != "readme.md"]
 
 
 def adr_units(mem: Path) -> list[Unit]:
@@ -194,7 +211,7 @@ def task_units(mem: Path) -> list[Unit]:
     return units
 
 
-COLLECTORS = {"sessions": session_units, "adrs": adr_units, "tasks": task_units}
+COLLECTORS = {"sessions": session_units, "digests": digest_units, "adrs": adr_units, "tasks": task_units}
 
 
 def _matches(word: str, term: str) -> bool:
@@ -324,7 +341,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("query", nargs="*", help="keywords, \"phrases\", -exclude")
     ap.add_argument("--project", default=".", help="project root (default: .)")
     ap.add_argument("--in", dest="kinds", action="append", choices=KINDS,
-                    help="limit to sessions, adrs or tasks (repeatable; default: all)")
+                    help="limit to sessions, digests, adrs or tasks (repeatable; default: all)")
     ap.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help=f"max results (default {DEFAULT_LIMIT})")
     args, extra = ap.parse_known_args(argv)
     args.query += extra

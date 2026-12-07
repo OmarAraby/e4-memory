@@ -96,6 +96,15 @@ if [ -d "$MEM/sessions" ]; then
     echo "> ⚠️ The most recent session ($(basename "$LATEST" .md)) ended without /e4:end-session and was only auto-recorded. If the user wants it backfilled, they will ask — don't reconstruct it unprompted."
     echo
   fi
+  # Compaction nudge: many session files, and the oldest is from an earlier month (so /e4:compact
+  # has something to fold). E4_COMPACT_AT=0 turns it off.
+  COMPACT_AT="${E4_COMPACT_AT:-40}"
+  COUNT="$(printf '%s\n' "$FILES" | grep -c .)"
+  OLDEST_MONTH="$(basename "$(printf '%s\n' "$FILES" | tail -1)" | cut -c1-7)"
+  if [ "$COMPACT_AT" -gt 0 ] 2>/dev/null && [ "$COUNT" -ge "$COMPACT_AT" ] && [ "$OLDEST_MONTH" \< "$(date +%Y-%m)" ]; then
+    echo "> 💡 $COUNT session files in $MEM/sessions/. Suggest /e4:compact to fold old months into short digests (originals are archived, recall still finds them)."
+    echo
+  fi
 elif [ -f "$MEM/session-log.md" ]; then
   # Legacy single-file fallback (pre-Tier-2 repos): newest entry is the first "## Session" block.
   LAST_BLOCK="$(awk '/^## Session/{c++} c==1{print} c==2{exit}' "$MEM/session-log.md")"
@@ -105,6 +114,18 @@ elif [ -f "$MEM/session-log.md" ]; then
   echo
   if ! printf '%s\n' "$LAST_BLOCK" | grep -qi "TL;DR"; then
     echo "> ⚠️ The last session-log entry has no TL;DR (likely ended without /e4:end-session). If the user wants it backfilled, they will ask."
+    echo
+  fi
+fi
+
+# --- Earlier history: the newest monthly digest written by /e4:compact (TL;DR + what was open) ---
+if [ -d "$MEM/digests" ]; then
+  DIGESTS="$(ls -1 "$MEM/digests"/[0-9][0-9][0-9][0-9]-[0-9][0-9].md 2>/dev/null | LC_ALL=C sort)"
+  DIGEST="$(printf '%s\n' "$DIGESTS" | tail -1)"
+  if [ -n "$DIGEST" ] && ! grep -q "e4:fill" "$DIGEST"; then
+    echo "### Earlier — digest $(basename "$DIGEST" .md) ($(printf '%s\n' "$DIGESTS" | grep -c .) in $MEM/digests/; /e4:recall searches them)"
+    e4_section "$DIGEST" "TL;DR" 2
+    e4_section "$DIGEST" "Still open" 3
     echo
   fi
 fi
