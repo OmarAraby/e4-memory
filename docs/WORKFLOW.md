@@ -185,7 +185,7 @@ the generated `active-tasks.md` and status changes, which go through `e4_task.py
 | "resume" / `e4-resume` · `/e4:resume [full]` | Resume Summary; reads files only if the summary is missing or `full` |
 | "checkpoint" / "wrap up" / `e4-end-session` · `/e4:end-session` | Rule Set E via `e4_session.py draft` |
 | `e4-init` · `/e4:init` | Scaffold `.e4-memory/`, skills, `AGENTS.md` (+ hooks and `CLAUDE.md` in Claude Code); top-up only |
-| `e4-new-task` · `/e4:new-task <title> [-- detail]` | `e4_task.py new`; `active-tasks.md` regenerates |
+| `e4-new-task` · `/e4:new-task <title> [-- detail]` | `e4_task.py new`, then the agent fills in goal, criteria and plan; `active-tasks.md` regenerates |
 | "write the PR" / `e4-pr` · `/e4:pr [create]` | `e4_pr.py facts` → description in `.git/e4/PR_BODY.md`; `create` pushes + opens it |
 | "what's next?" | Current task + first next action from the injected summary |
 | "why did we…?" / "did we ever…?" / `e4-recall` · `/e4:recall <keywords>` | `e4_recall.py` keyword search over sessions (archived ones too), digests, ADRs and tasks; read only the matching lines |

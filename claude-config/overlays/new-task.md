@@ -1,9 +1,8 @@
 ---
 # e4 — forged by Omar Araby & contributors
-description: "[e4] Create a new task with a collision-free ID; active-tasks.md regenerates from it"
+description: "[e4] Create a new task (goal, acceptance criteria, plan) with a collision-free ID; active-tasks.md regenerates from it"
 argument-hint: <short task title> [-- extra detail]
-allowed-tools: Bash(python3:*), Read, Edit
-model: haiku
+allowed-tools: Bash(python3:*), Bash(ls:*), Read, Write, Edit
 ---
 <!-- region:args -->
 $ARGUMENTS

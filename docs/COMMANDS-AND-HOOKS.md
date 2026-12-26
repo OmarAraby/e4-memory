@@ -44,9 +44,9 @@ A command is just a markdown file. **The filename becomes the command name**, an
 - `allowed-tools:` — restricts which tools the command may use, e.g. `Bash(git diff:*), Read, Edit`. Narrow = safer.
 - `model:` — the model for the rest of that turn: an alias (`sonnet`, `haiku`, `opus`), a full model ID, or `inherit`.
 
-**Which model each e4 command uses.** The bookkeeping now happens in scripts, so the commands pin
-cheaper models: `/e4:end-session`, `/e4:resume` and `/e4:pr` → `sonnet` (they summarise), `/e4:new-task`,
-`/e4:recall`, `/e4:sync-base`, `/e4:help` and `/e4:init` → `haiku` (mechanical). The pin lasts only for that turn; your next prompt is back on the
+**Which model each e4 command uses.** The bookkeeping now happens in scripts, so most commands pin
+cheaper models: `/e4:end-session`, `/e4:resume` and `/e4:pr` → `sonnet` (they summarise),
+`/e4:recall`, `/e4:sync-base`, `/e4:help` and `/e4:init` → `haiku` (mechanical). `/e4:new-task` has no pin: it writes the goal and plan, so it runs on your session model. The pin lasts only for that turn; your next prompt is back on the
 session model. To override:
 - per command: edit its `model:` line — another alias, a full ID such as `claude-opus-5-5`, or
   `inherit` to always use the session model;
@@ -172,7 +172,7 @@ cp -r ai-memory-system/claude-config/.claude/commands/e4  ~/.claude/commands/e4
 
 **`/e4:resume [full]`** — posts a Resume Summary. If the SessionStart summary is already in context it reads **no files** and summarises from that; it reads the memory files in order only when the injected summary is missing (hooks not installed) or you pass `full`.
 
-**`/e4:new-task <title> [-- detail]`** — `e4_task.py` allocates a timestamp-based ID (`TASK-<YYYYMMDD-HHMMSS>-<slug>`, never a sequential counter, so parallel branches can't collide), writes the task file, and regenerates `active-tasks.md` — no model tokens. The model only turns optional ` -- detail` into acceptance criteria. Status changes go through `e4_task.py set-status <id> <status> [--note]`, which also logs a dated checkpoint line.
+**`/e4:new-task <title> [-- detail]`** — `e4_task.py` allocates a timestamp-based ID (`TASK-<YYYYMMDD-HHMMSS>-<slug>`, never a sequential counter, so parallel branches can't collide), writes the task file, and regenerates `active-tasks.md` — no model tokens. The model then fills in Goal, Context, Acceptance Criteria, Implementation Plan and Files Likely Affected from the title, the optional ` -- detail` and the conversation, and asks one question only if the title is too vague. Status changes go through `e4_task.py set-status <id> <status> [--note]`, which also logs a dated checkpoint line.
 
 **`/e4:pr [create] [note]`** — writes the pull-request description from git and memory. `e4_pr.py facts` collects everything mechanical: the base branch (`origin/HEAD`, then `main`/`master`), commits since the branch point (trailers stripped), the size with generated files (lockfiles, migrations, snapshots) excluded and flagged if over the ~400-line guideline, files grouped by kind, ADRs added to `decisions.md`, `BREAKING` markers, tasks referenced by branch name, commits or session files (with their acceptance criteria), the TL;DR and `test_status` of session files on the branch, uncommitted changes, push state and any existing PR. The model writes only What / Why / Testing / Docs (plus Size, Breaking changes and Tasks when they apply) to `.git/e4/PR_BODY.md`, never invents test results, and flags gaps such as code without test changes. By default it only **drafts** and shows the text; `/e4:pr create` pushes the branch if needed and runs `gh pr create`, or `gh pr edit` when an open PR already exists. It never force-pushes or merges. Works in repos without `.e4-memory/` (memory sections are omitted).
 
