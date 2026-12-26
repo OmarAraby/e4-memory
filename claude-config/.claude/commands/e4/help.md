@@ -29,7 +29,7 @@ Type them as shown here; Copilot and Cursor run the same workflows as the `e4-<n
 |---|---|---|
 | `/e4:init [name]` | Sets up `.e4-memory/`, `AGENTS.md`, the e4 skills, hooks and git attributes. Top-up only. | A project has no `.e4-memory/` yet, or a piece is missing |
 | `/e4:resume [full]` | Posts a short Resume Summary of where work left off | Starting a session without the injected summary, or after a context reset |
-| `/e4:new-task <title> [-- detail]` | Creates `tasks/TASK-<timestamp>-<slug>.md` and refreshes `active-tasks.md` | You start a piece of work you want tracked |
+| `/e4:new-task <title> [-- detail]` | Creates `tasks/TASK-<timestamp>-<slug>.md`, fills in its goal, criteria and plan, and refreshes `active-tasks.md` | You start a piece of work you want tracked |
 | `/e4:end-session [note]` | Writes a new `sessions/` file and updates task status, progress and ADRs | Wrapping up, before `/clear`, or before switching tasks |
 | `/e4:pr [create] [note]` | Writes the PR description from commits and memory; `create` pushes and opens it | The branch is ready for review |
 | `/e4:recall <keywords>` | Keyword search over past sessions, ADRs and tasks | "Why did we...?", "did we ever...?", before re-deciding something |
@@ -77,7 +77,9 @@ Examples: `/e4:resume`, `/e4:resume full`.
 ### /e4:new-task <title> [-- detail]
 Creates `.e4-memory/tasks/TASK-<YYYYMMDD-HHMMSS>-<slug>.md` with `status: todo` and regenerates
 `active-tasks.md`. IDs are timestamps, so two branches never collide.
-- Text after ` -- ` becomes the Goal and the acceptance criteria.
+- The agent then fills in Goal, Context, Acceptance Criteria, Implementation Plan and Files Likely
+  Affected, and asks one question only if the title is too vague. Text after ` -- ` is extra detail.
+- Runs on your session model, not a cheaper one.
 - Change status later with `e4_task.py set-status <id> <todo|in-progress|blocked|in-review|done>`
   (`/e4:end-session` does it for you). Never edit `active-tasks.md`: it is generated.
 Examples: `/e4:new-task Add health endpoint`, `/e4:new-task Rate limiting -- 100 req/min per key, 429 with Retry-After`.

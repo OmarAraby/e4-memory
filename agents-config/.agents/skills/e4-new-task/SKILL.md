@@ -23,10 +23,17 @@ script isn't found, tell the user to set `AI_MEMORY_PYDIR` to `<e4 vault>/automa
 Its output is the new task path.
 <!-- /adapter:create -->
 
-Your job:
-- If the output starts with `e4: error`, show it to the user and stop.
-- If the user input contains ` -- ` followed by extra detail, turn that detail into a Goal line
-  and `- [ ]` Acceptance Criteria in the new file — one read, one edit. Nothing else.
-- Otherwise do nothing to the file.
-
-Then reply with one line: the task path.
+The script only creates an empty template; filling it in is your job:
+1. If the output starts with `e4: error`, show it to the user and stop.
+2. If the title is too vague to write a Goal, ask one clarifying question, then continue with the
+   answer. Otherwise don't ask.
+3. Read the new file and fill these sections from the user input, this conversation and the project
+   memory you already have. Text after ` -- ` in the input is a requirement, so cover all of it:
+   - **Goal**: what will be true when the task is done, and why it matters.
+   - **Context**: the background someone needs to pick this up cold.
+   - **Acceptance Criteria**: specific, checkable `- [ ]` items, replacing the `- [ ] ...` placeholder.
+   - **Implementation Plan**: ordered steps.
+   - **Files Likely Affected**: real paths. Look in the repo to confirm them; never guess a path.
+   Leave a section empty rather than invent facts. Don't change the front-matter, Checkpoints or
+   Notes / Log, and don't start implementing the task.
+4. Print the task ID, title and path.
