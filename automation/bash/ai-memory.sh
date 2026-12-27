@@ -12,6 +12,7 @@
 #   ./ai-memory.sh recall [--project PROJ] KEYWORDS # search sessions, ADRs, tasks (PROJ defaults to .)
 #   ./ai-memory.sh sync-base [status|set-base B|install-hook|uninstall-hook] [--project PROJ]
 #                                                   # pull the base branch (main/master/develop) into this branch
+#   ./ai-memory.sh latest [status] [--project PROJ] # pull the vault, update the e4 files installed in PROJ
 #   ./ai-memory.sh compact [status|draft|apply] [--project PROJ] # fold old sessions into monthly digests
 #   ./ai-memory.sh help [NAME|all]                  # the e4 reference: commands, hooks, settings, scripts
 #
@@ -58,6 +59,9 @@ case "$cmd" in
   sync-base)
     python3 "$PYDIR/e4_sync_base.py" "$@"
     ;;
+  latest)
+    python3 "$PYDIR/e4_latest.py" "$@"
+    ;;
   compact)
     python3 "$PYDIR/e4_compact.py" "$@"
     ;;
@@ -84,6 +88,9 @@ Commands:
             [--base B] [--strategy merge|rebase] [--autostash]
                     Pull the latest base branch into the current branch (no work lost);
                     install-hook does it after every branch switch
+  latest [status] [--project PROJ] [--take FILE] [--no-pull]
+                    Pull the vault, then update the e4 files installed in PROJ
+                    (default .); files you edited are kept
   compact [status|draft|apply] [--project PROJ] [--keep N] [--month YYYY-MM]
                     Fold old session files into monthly digests (/e4:compact writes them);
                     apply archives the originals to archive/sessions/

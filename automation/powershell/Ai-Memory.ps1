@@ -14,6 +14,7 @@
   .\Ai-Memory.ps1 sync-base
   .\Ai-Memory.ps1 sync-base set-base develop
   .\Ai-Memory.ps1 sync-base install-hook
+  .\Ai-Memory.ps1 latest --project C:\code\myapp
   .\Ai-Memory.ps1 compact
   .\Ai-Memory.ps1 compact apply --project C:\code\myapp
   .\Ai-Memory.ps1 help
@@ -81,6 +82,12 @@ switch ($Command) {
     python "$PyDir\e4_sync_base.py" @words
     exit $LASTEXITCODE
   }
+  "latest" {
+    # Pull the vault, then update the e4 files installed in the current folder (or --project PROJ).
+    $words = @(@($Project) + @($Rest) | Where-Object { $_ })
+    python "$PyDir\e4_latest.py" @words
+    exit $LASTEXITCODE
+  }
   "compact" {
     # Fold old session files of the current folder (or --project PROJ) into monthly digests:
     # status (default), draft (writes skeletons for /e4:compact to fill), apply (archives the originals).
@@ -114,6 +121,9 @@ Commands:
             [--base B] [--strategy merge|rebase] [--autostash]
                     Pull the latest base branch into the current branch (no work lost);
                     install-hook does it after every branch switch
+  latest [status] [--project PROJ] [--take FILE] [--no-pull]
+                    Pull the vault, then update the e4 files installed in PROJ
+                    (default .); files you edited are kept
   compact [status|draft|apply] [--project PROJ] [--keep N] [--month YYYY-MM]
                     Fold old session files into monthly digests (/e4:compact writes them);
                     apply archives the originals to archive/sessions/

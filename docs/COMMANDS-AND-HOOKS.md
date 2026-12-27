@@ -46,7 +46,7 @@ A command is just a markdown file. **The filename becomes the command name**, an
 
 **Which model each e4 command uses.** The bookkeeping now happens in scripts, so most commands pin
 cheaper models: `/e4:end-session`, `/e4:resume` and `/e4:pr` → `sonnet` (they summarise),
-`/e4:recall`, `/e4:sync-base`, `/e4:help` and `/e4:init` → `haiku` (mechanical). `/e4:new-task` has no pin: it writes the goal and plan, so it runs on your session model. The pin lasts only for that turn; your next prompt is back on the
+`/e4:recall`, `/e4:sync-base`, `/e4:latest`, `/e4:help` and `/e4:init` → `haiku` (mechanical). `/e4:new-task` has no pin: it writes the goal and plan, so it runs on your session model. The pin lasts only for that turn; your next prompt is back on the
 session model. To override:
 - per command: edit its `model:` line — another alias, a full ID such as `claude-opus-5-5`, or
   `inherit` to always use the session model;
@@ -82,9 +82,9 @@ Claude Code (checked on 2.1.312) shape how that block is written — keep them i
 `/e4:init` installs `e4.py` with the other hook files. If a command fails with "Shell command failed",
 the project is missing `.claude/hooks/e4.py` — run `/e4:init` (it only adds missing files).
 `/e4:init` never overwrites an existing `e4.py`, so a project set up before `/e4:pr`, `/e4:recall` or `/e4:sync-base` existed answers
-`e4: error: usage: e4.py <task|session|status...>` without the new name. Update it with
-`python automation/python/e4_doctor.py --project <repo> --fix` (it replaces hooks that are an older
-version of the repo's) or copy `claude-config/.claude/hooks/e4.py` over it.
+`e4: error: usage: e4.py <task|session|status...>` without the new name. Update everything
+e4 installed there with `python automation/python/e4_latest.py --project <repo>` (what `/e4:latest` runs;
+use it from a terminal the first time, because an old launcher doesn't know that name either).
 
 > Note: older guides show a `/project:command` prefix. Current Claude Code uses the bare `/command` form (filename → name). Subdirectories namespace commands (e.g. `commands/mem/save.md` → `/mem:save`).
 
@@ -111,18 +111,20 @@ Config shape:
   "hooks": {
     "SessionStart": [
       { "matcher": "startup|resume|clear",
-        "hooks": [ { "type": "command", "command": "bash .claude/hooks/session_start.sh", "timeout": 30 } ] }
+        "hooks": [ { "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && bash .claude/hooks/session_start.sh", "timeout": 30 } ] }
     ],
     "SessionEnd": [
-      { "hooks": [ { "type": "command", "command": "bash .claude/hooks/session_end.sh", "timeout": 60 } ] }
+      { "hooks": [ { "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && bash .claude/hooks/session_end.sh", "timeout": 60 } ] }
     ],
     "Stop": [
-      { "hooks": [ { "type": "command", "command": "bash .claude/hooks/stop_reminder.sh", "timeout": 15 },
-                   { "type": "command", "command": "python3 .claude/hooks/adr_nudge.py", "timeout": 15 } ] }
+      { "hooks": [ { "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && bash .claude/hooks/stop_reminder.sh", "timeout": 15 },
+                   { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/adr_nudge.py\"", "timeout": 15 } ] }
     ]
   }
 }
 ```
+
+**Paths:** hooks run in Claude's current working directory, which can be a subfolder. `$CLAUDE_PROJECT_DIR` keeps them working there; a plain `.claude/hooks/...` path does not (`/e4:latest` rewrites old ones).
 
 **Critical gotcha — timeouts:** if a hook runs longer than its timeout you get `Hook cancelled`. Keep hooks quick; push slow work into a backgrounded subshell that returns immediately:
 ```bash
@@ -181,6 +183,8 @@ cp -r ai-memory-system/claude-config/.claude/commands/e4  ~/.claude/commands/e4
 **`/e4:sync-base [branch] [rebase|autostash] | status | set <branch> [merge|rebase] | hook on|off`** — keeps the current branch up to date with the project's base branch. `e4_sync_base.py` picks the base (first match: the branch given, `$E4_BASE_BRANCH`, `git config e4.baseBranch`, the remote's default branch `origin/HEAD`, then `main` / `master` / `develop`), fetches it, fast-forwards the local base branch when git allows it, and **merges** it into the current branch (on the base branch itself: fast-forward only). `rebase` (or `git config e4.syncStrategy rebase`) rebases instead, but only while the branch has no pushed commits; otherwise it merges, so nothing ever needs a force-push. It never loses work: uncommitted changes block it unless you pass `autostash`, a conflict is aborted at once so the branch is exactly as before (the conflicting files are listed and the model offers to merge and resolve with you), a detached HEAD or a merge/rebase in progress is skipped, and an offline fetch falls back to the last fetched copy. `set <branch>` stores the base for this clone (`git config e4.baseBranch`).
 
 **Auto-sync on branch switch (opt-in, per clone).** `/e4:sync-base hook on` (or `e4_sync_base.py install-hook`) writes a git `post-checkout` hook (respects `core.hooksPath`) that runs the same sync after every branch switch, including `git switch`, `git checkout <branch>` and IDE branch pickers, so it works with any agent or none. It ignores file checkouts, clones and new worktrees, never fails the checkout, and refuses to overwrite a `post-checkout` hook that isn't e4's (it prints the line to add instead). Skip once with `E4_SYNC_BASE_SKIP=1 git switch <branch>`, pause with `git config e4.syncOnCheckout false`, let it stash uncommitted changes with `git config e4.syncAutostash true`, remove with `hook off`. It is a git hook rather than a Claude Code hook because Claude Code has no branch-switch event, and git's runs no matter who switches.
+
+**`/e4:latest [status | take <file>...]`** — updates e4 itself in the current project (for the project's own base branch use `/e4:sync-base`). `e4_latest.py` fast-forwards the vault to `origin/main` (it stops if the vault is on another branch or has diverged; offline it uses the last fetched copy), then refreshes the installed copies: `/e4:*` commands and hooks (in the project, and in `~/.claude` if you installed them there), `.agents/skills/e4-*`, `AGENTS.md`, `CLAUDE.md` and the Copilot pointer. New commands, skills and default hooks are added next to the ones already installed, and a newly added hook is wired in `.claude/settings.json`; one you unwired yourself stays unwired. Old relative hook commands in that file are rewritten to use `$CLAUDE_PROJECT_DIR`. **Your edits are safe:** a file is replaced only if its content is exactly a version found in the vault's git history. Any other file is kept and listed; `take <file>` replaces it after backing it up to `~/.claude/e4-backups/`. `.e4-memory/` is never touched. `status` only reports. Nothing is committed: review the diff in the project and commit it.
 
 **`/e4:compact [status] [YYYY-MM ...]`** — keeps saved memory small as a project grows (this is not Claude's own `/compact`, which shrinks the current conversation). `sessions/` gets one file per session forever; compaction folds whole older months into one short digest each, `digests/YYYY-MM.md`, keeping the TL;DR, outcomes, decisions, gotchas and what was still open, and dropping play-by-play, file lists and items a later session settled. `e4_compact.py` does the bookkeeping: a month is ready when it is before the current month and holds none of the newest 10 session files (`--keep N`), so the files resume and the hooks read are never touched. `draft` writes the digest skeletons with `<!-- e4:fill -->` placeholders and prints the month's sessions already condensed (plus the current tasks and newest session, to judge what is outdated), so the model summarises from one output instead of opening every file; at most 3 months per run (`--max-months`). The model (pinned to `sonnet`) fills the placeholders, then `apply` moves the sessions each finished digest lists to `archive/sessions/YYYY-MM/` (`git mv` when tracked). It refuses a digest that still has a placeholder and never moves the newest session. Originals are archived, never deleted, so `/e4:recall` still finds the details. Runs on demand; `session_start.sh` suggests it once `sessions/` holds 40 files (`E4_COMPACT_AT`, `0` = off). Review and commit `digests/` and `archive/` afterwards.
 

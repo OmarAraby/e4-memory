@@ -89,7 +89,7 @@ class HelpCoversEverything(unittest.TestCase):
             src = f.read_text(encoding="utf-8")
             for py_name, sh_name in ENV_READ.findall(src):
                 found_env.add(py_name or sh_name)
-            found_git |= set(re.findall(r"""["'](e4\.[a-zA-Z]+)["']""", src))
+            found_git |= set(re.findall(r"""["'](e4\.(?!py\b)[a-zA-Z]+)["']""", src))
         self.assertTrue(found_env and found_git, "switch scan found nothing; fix the regexes")
         for name in sorted(found_env | found_git):
             with self.subTest(switch=name):

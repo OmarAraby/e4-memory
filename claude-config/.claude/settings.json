@@ -1,8 +1,8 @@
 {
-  "$comment": "Drop this in .claude/settings.json (project) or ~/.claude/settings.json (global). Paths assume hooks live in .claude/hooks/. Adjust if you use a different location. On Windows, point commands at the .ps1 versions or run them via 'bash'/'python'. PreToolUse entries are one line each: to enable the destructive-git guard, add this line to the PreToolUse array: { \"matcher\": \"Bash\", \"hooks\": [ { \"type\": \"command\", \"command\": \"python3 .claude/hooks/guard-destructive-git.py\", \"timeout\": 10 } ] }",
+  "$comment": "Drop this in .claude/settings.json (project) or ~/.claude/settings.json (global). Paths assume hooks live in .claude/hooks/. Adjust if you use a different location. On Windows, point commands at the .ps1 versions or run them via 'bash'/'python'. PreToolUse entries are one line each: to enable the destructive-git guard, add this line to the PreToolUse array: { \"matcher\": \"Bash\", \"hooks\": [ { \"type\": \"command\", \"command\": \"python3 \\\"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-destructive-git.py\\\"\", \"timeout\": 10 } ] }",
   "hooks": {
     "PreToolUse": [
-      { "matcher": "Read|Grep|Glob", "hooks": [ { "type": "command", "command": "python3 .claude/hooks/read_guard.py", "timeout": 10 } ] }
+      { "matcher": "Read|Grep|Glob", "hooks": [ { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/read_guard.py\"", "timeout": 10 } ] }
     ],
     "SessionStart": [
       {
@@ -10,7 +10,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/session_start.sh",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bash .claude/hooks/session_start.sh",
             "timeout": 30
           }
         ]
@@ -21,7 +21,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/session_end.sh",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bash .claude/hooks/session_end.sh",
             "timeout": 60
           }
         ]
@@ -32,7 +32,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 .claude/hooks/context_nudge.py",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/context_nudge.py\"",
             "timeout": 10
           }
         ]
@@ -43,12 +43,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/stop_reminder.sh",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && bash .claude/hooks/stop_reminder.sh",
             "timeout": 15
           },
           {
             "type": "command",
-            "command": "python3 .claude/hooks/adr_nudge.py",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/adr_nudge.py\"",
             "timeout": 15
           }
         ]
