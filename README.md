@@ -67,6 +67,7 @@ under `.claude/commands/e4/` (so the namespace — and the credit — travels wi
 | `/e4:pr [create] [note]` | Draft the PR description from commits, tasks, sessions and ADRs; `create` pushes and opens (or updates) the PR |
 | `/e4:recall <keywords>` | Keyword search over past sessions (archived ones too), digests, ADRs and tasks; the agent reads only the matching lines |
 | `/e4:sync-base [branch]` | Pull the latest base branch (main/master/develop or the one you set) into the current branch; `hook on` does it after every branch switch |
+| `/e4:latest [status]` | Update e4 itself in this project: pull the vault, refresh the installed commands, hooks and skills; files you edited are kept |
 | `/e4:compact [status] [YYYY-MM]` | Fold older months of `sessions/` into one short digest each (`digests/YYYY-MM.md`: decisions, gotchas, what was open) and archive the originals, so memory stays small as a project grows. Not Claude's own `/compact` |
 | `/e4:help [name]` | The e4 reference: every command, hook, setting and script, with usage and examples for one (`ai-memory.sh help [name]` in a terminal) |
 
@@ -129,13 +130,14 @@ Dependency-free Python (stdlib only), with Bash + PowerShell wrappers.
 | PR facts sheet (used by `/e4:pr` / `e4-pr`) | `python automation/python/e4_pr.py facts [--project <repo>] [--base main]` |
 | Search sessions, ADRs, tasks (used by `/e4:recall` / `e4-recall`) | `python automation/python/e4_recall.py [--project <repo>] [--in sessions\|digests\|adrs\|tasks] <keywords>` |
 | Pull the base branch into this branch (used by `/e4:sync-base` / `e4-sync-base`) | `python automation/python/e4_sync_base.py [status\|set-base <branch>\|install-hook\|uninstall-hook] [--project <repo>]` |
+| Update the e4 files installed in a repo (used by `/e4:latest` / `e4-latest`; run it from here the first time) | `python automation/python/e4_latest.py [status] [--project <repo>] [--take <file>] [--no-pull]` |
 | Monthly digest bookkeeping (used by `/e4:compact` / `e4-compact`) | `python automation/python/e4_compact.py [status\|draft\|apply] [--project <repo>] [--keep N] [--month YYYY-MM]` |
 | Print the e4 reference, or one section (same text as `/e4:help`) | `python automation/python/e4_help.py [<name>\|all\|--list]` |
 | Validate memory + agent wiring | `python automation/python/validate_memory.py --project <repo> --agents` |
 | Regenerate Claude commands from skills | `python automation/python/sync_agent_adapters.py` (`--check` to detect drift) |
 | Run the tests | `python -m unittest discover -s tests` · `python automation/python/smoke_test.py` (temp dir, touches nothing real) |
 
-Windows wrappers: `automation/powershell/Ai-Memory.ps1 {daily|dashboard|archive|sync|doctor|migrate|recall|sync-base|compact|help}`.
+Windows wrappers: `automation/powershell/Ai-Memory.ps1 {daily|dashboard|archive|sync|doctor|migrate|recall|sync-base|latest|compact|help}`.
 
 ### Upgrading a repo from `.ai-memory/` to `.e4-memory/`
 

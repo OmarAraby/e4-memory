@@ -31,6 +31,7 @@ Do not summarise, reword or add advice: the reference is already formatted.
 | `/e4-pr [create] [note]` | Writes the PR description from commits and memory; `create` pushes and opens it | The branch is ready for review |
 | `/e4-recall <keywords>` | Keyword search over past sessions, ADRs and tasks | "Why did we...?", "did we ever...?", before re-deciding something |
 | `/e4-sync-base [branch]` | Merges the latest base branch (main/master/develop) into this branch | Your branch is behind main, or you just switched branches |
+| `/e4-latest [status]` | Updates e4 itself here: pulls the vault, refreshes commands, hooks and skills, keeps your edits | e4 got a new version, or a command is missing or old in this project |
 | `/e4-compact [status] [YYYY-MM]` | Folds old session files into one short digest per month and archives them | `sessions/` has piled up, or the session start suggests it |
 | `/e4-help [name]` | Shows this reference, or one section of it | You forgot a command, an option or what a hook does |
 
@@ -120,6 +121,18 @@ changes block it (unless `autostash`), conflicts are aborted at once with the fi
 - `hook on|off` installs or removes the git `post-checkout` hook that syncs on every branch switch.
 Examples: `/e4-sync-base`, `/e4-sync-base develop`, `/e4-sync-base autostash`, `/e4-sync-base hook on`.
 
+### /e4-latest [status | take <file>...]
+Updates e4 in this project. (To update the project's own branch from main, use `/e4-sync-base`.)
+- Fast-forwards the vault to its `origin/main`, then refreshes the installed e4 commands, hooks,
+  skills, `AGENTS.md` and `CLAUDE.md`, and adds new ones. Also `~/.claude` if e4 is installed there.
+- Replaces a file only if it is exactly a version e4 once shipped. Files you edited are kept and
+  listed; `take <file>` replaces one after backing it up to `e4-backups/` in the Claude home folder.
+- Fixes old hook commands in the Claude settings file that failed when working in a subfolder.
+- Stops, changing nothing, if the vault is not on main or has local commits that diverged.
+- Never touches `.e4-memory/` and never commits. `status` only reports.
+- Project older than this command? Once, in a terminal: `ai-memory.sh latest --project <project>`.
+Examples: `/e4-latest`, `/e4-latest status`, `/e4-latest take new-task.md`.
+
 ### /e4-compact [status] [YYYY-MM ...]
 Shrinks saved memory (not the conversation: that is the agent's own compact). Folds every session
 file of an older month into `digests/YYYY-MM.md`: TL;DR, outcomes, decisions, gotchas, still open.
@@ -190,7 +203,7 @@ Commits message at the end of the reply. It never commits.
 Not an event hook: the launcher every e4 slash command in Claude Code calls to run the e4 scripts. It finds them in
 `AI_MEMORY_PYDIR`, then `AI_VAULT/automation/python`, then `~/AI-Vault/automation/python`, and
 always exits 0, printing `e4: error: ...` on failure. A command answering
-`e4: error: usage: e4.py <...>` without its name has an old copy: run `ai-memory.sh doctor --fix`.
+`e4: error: usage: e4.py <...>` without its name has an old copy: run `ai-memory.sh latest`.
 
 ### post-checkout
 A git hook, so it works with any agent or none. Installed per clone by `/e4-sync-base hook on`
@@ -240,6 +253,7 @@ Terminal entry points: `automation/bash/ai-memory.sh <cmd>` or
 | `migrate [project] [--dry-run]` | Renames a legacy `.ai-memory/` to `.e4-memory/` (no project: every repo) |
 | `recall [--project P] <keywords>` | Same search as `/e4-recall` |
 | `sync-base [status\|set-base B\|install-hook\|uninstall-hook]` | Same as `/e4-sync-base` |
+| `latest [status] [--project P] [--take FILE] [--no-pull]` | Same as `/e4-latest` |
 | `compact [status\|draft\|apply]` | Same bookkeeping as `/e4-compact` (the digests themselves need an agent) |
 | `help [name]` | Prints this reference |
 
