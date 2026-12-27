@@ -90,8 +90,7 @@ class LatestTest(unittest.TestCase):
     def clone(self, name: str) -> Path:
         path = self.tmp / name
         git(self.tmp, "clone", "-q", "origin.git", str(path))
-        for key, value in (("user.name", "T"), ("user.email", "t@example.com"), ("commit.gpgsign", "false"),
-                           ("core.autocrlf", "false")):
+        for key, value in (("user.name", "T"), ("user.email", "t@example.com"), ("commit.gpgsign", "false")):
             git(path, "config", key, value)
         return path
 
